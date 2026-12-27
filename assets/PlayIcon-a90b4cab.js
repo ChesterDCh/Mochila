@@ -1,1 +1,0 @@
-import{o,e as r,f as s}from"./vue-vendor-76f9ebc4.js";const i=["width","height"],l={__name:"PlayIcon",props:{size:{type:[Number,String],default:20}},setup(e){return(n,t)=>(o(),r("svg",{width:e.size,height:e.size,viewBox:"0 0 24 24",fill:"currentColor"},[...t[0]||(t[0]=[s("path",{d:"M8 5.5v13l11-6.5-11-6.5z"},null,-1)])],8,i))}};export{l as _};
