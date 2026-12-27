@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<ices>
+    <background>0</background>
+    <logpath>/tmp</logpath>
+    <logfile>ices.log</logfile>
+    <logsize>2048</logsize>
+    <loglevel>3</loglevel>
+    <consolelog>1</consolelog>
+
+    <stream>
+        <metadata>
+            <name>${RADIO_NAME}</name>
+            <genre>${RADIO_GENRE}</genre>
+            <description>${RADIO_DESCRIPTION}</description>
+        </metadata>
+
+        <!-- ices2 pide cada pista a next-track.sh, que lee la playlist y el
+             modo (aleatorio/secuencial) que escribe Laravel en /control. -->
+        <input>
+            <module>playlist</module>
+            <param name="type">script</param>
+            <param name="program">/usr/local/bin/next-track.sh</param>
+        </input>
+
+        <instance>
+            <hostname>${ICECAST_HOST}</hostname>
+            <port>8000</port>
+            <password>${ICECAST_SOURCE_PASSWORD}</password>
+            <mount>/radio.ogg</mount>
+            <reconnectdelay>2</reconnectdelay>
+            <reconnectattempts>-1</reconnectattempts>
+            <maxqueuelength>80</maxqueuelength>
+        </instance>
+    </stream>
+</ices>

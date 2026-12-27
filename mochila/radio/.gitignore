@@ -1,0 +1,6 @@
+*
+!.gitignore
+!import/
+!music/
+!control/
+!*/.gitkeep

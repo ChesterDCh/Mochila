@@ -1,0 +1,597 @@
+package cu.mochila.app;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.media.AudioAttributes;
+import android.media.MediaPlayer;
+import android.net.Uri;
+import android.os.BatteryManager;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.PowerManager;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.*;
+import java.util.*;
+
+public class MainActivity extends Activity {
+
+    static final String RADIO_STREAM = "https://icecast.teveo.cu/b3jbfThq";
+    static final String SAMPLE_VIDEO = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
+    static final String SAMPLE_AUDIO = "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3";
+
+    static class Station { String id,name,desc,stream; Station(String i,String n,String d,String s){id=i;name=n;desc=d;stream=s;} }
+    static class TvCh { String name,desc,url; TvCh(String n,String d,String u){name=n;desc=d;url=u;} }
+    static class FsNode { String name; boolean dir; String size; ArrayList<FsNode> children=new ArrayList<FsNode>(); FsNode(String n,boolean d,String s){name=n;dir=d;size=s;} }
+
+    final List<Station> stations = Arrays.asList(
+        new Station("reloj","Radio Reloj","Radio Reloj en Vivo · La Habana, Cuba",RADIO_STREAM),
+        new Station("jwTRp2MBqqrdsWy7","Radio Artemisa","Desde Artemisa.","https://icecast.teveo.cu/jwTRp2MBqqrdsWy7"),
+        new Station("8zejrxvKXezkSnnK","Radio 26","Matanzas.","https://icecast.teveo.cu/8zejrxvKXezkSnnK"),
+        new Station("g4bpuTEZNfR3VX7M","Radio COCO","El Periódico del Aire.","https://icecast.teveo.cu/g4bpuTEZNfR3VX7M"),
+        new Station("BRrUwEVzQJ5gKDvb","Radio CMHW","La Reina Radial del Centro.","https://icecast.teveo.cu/BRrUwEVzQJ5gKDvb"),
+        new Station("DVsB4YMCm5mQ9Db3","Radio Enciclopedia","Emisora cultural.","https://icecast.teveo.cu/DVsB4YMCm5mQ9Db3")
+    );
+    final List<TvCh> tvChannels = Arrays.asList(
+        new TvCh("Canal Caribe","Canal informativo de la TV Cubana.","https://teveo.cu/live/video/d8wmFxA7rPfyctms"),
+        new TvCh("Cubavisión","Canal matriz de la Televisión Cubana.","https://teveo.cu/live/video/G9bkUAyaJDwyJh5S"),
+        new TvCh("Cubavisión Internacional","Transmite vía satélite desde La Habana.","https://teveo.cu/live/video/AKDdWvMTYzfsfnNJ"),
+        new TvCh("Multivisión","Canal Multivisión.","https://teveo.cu/live/video/ubXyE5z29hgjJHSH"),
+        new TvCh("Tele Rebelde","Canal de los deportes en Cuba.","https://teveo.cu/live/video/zeZmyVqvdkR4GWRu")
+    );
+    static final Set<String> ROOT_IMMUTABLE = new HashSet<String>(Arrays.asList(
+        "Aplicaciones","De mi terruño","Educación para Todos","Estanquillo","Ludox","Me Dicen Cuba","Somos el Mundo","Utilisimo"
+    ));
+
+    enum Screen { LAUNCHER, RADIO, TV, MUSIC, VIDEO, DOCS, OFFLINE, BASKET }
+    enum ThemeMode { AUTO, LIGHT, DARK }
+
+    FrameLayout root;
+    LinearLayout mainCol;
+    FrameLayout content;
+    LinearLayout leftDrawer, rightDrawer;
+    View scrim;
+    TextView titleView;
+    ScrollView scrollWrap;
+
+    Screen screen = Screen.LAUNCHER;
+    ThemeMode themeMode = ThemeMode.AUTO;
+    boolean dark = true;
+    boolean showingSplash = true;
+    final Set<String> favorites = new HashSet<String>();
+    ArrayList<FsNode> offlineTree;
+    ArrayList<String> fsPath = new ArrayList<String>();
+
+    // radio
+    MediaPlayer radioPlayer;
+    int radioIndex = 0; boolean radioPlaying=false; boolean radioLoading=false; String radioError=null;
+    // music
+    MediaPlayer musicPlayer;
+    int musicIndex = 0; boolean musicPlaying=false;
+    final String[] musicNames = new String[]{"Parranda y Son","Discografía 1998","Constelaciones"};
+    // video
+    VideoView videoView;
+    int videoIndex = 0;
+    final String[] videoNames = new String[]{"Big Buck Bunny","Callejones T1E01"};
+
+    BroadcastReceiver powerReceiver;
+    float downX, downY; boolean tracking=false;
+
+    @Override protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        offlineTree = defaultOfflineTree();
+        fsPath.add("mochila");
+        buildUi();
+        setContentView(root);
+        applyTheme();
+        showSplash();
+        registerPowerReceiver();
+    }
+
+    @Override protected void onDestroy() {
+        super.onDestroy();
+        try { unregisterReceiver(powerReceiver); } catch (Exception ignored) {}
+        releaseRadio(); releaseMusic();
+    }
+
+    void registerPowerReceiver() {
+        powerReceiver = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { if (themeMode==ThemeMode.AUTO) { applyTheme(); render(); } } };
+        IntentFilter f = new IntentFilter();
+        f.addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
+        f.addAction(Intent.ACTION_BATTERY_CHANGED);
+        f.addAction(Intent.ACTION_BATTERY_LOW);
+        f.addAction(Intent.ACTION_BATTERY_OKAY);
+        registerReceiver(powerReceiver, f);
+    }
+
+    boolean isAutoDark() {
+        PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+        boolean saver = pm != null && pm.isPowerSaveMode();
+        Intent bi = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        int pct = 100;
+        if (bi != null) { int l = bi.getIntExtra(BatteryManager.EXTRA_LEVEL,-1); int s = bi.getIntExtra(BatteryManager.EXTRA_SCALE,-1); if (l>=0 && s>0) pct = l*100/s; }
+        return saver || pct <= 20;
+    }
+    void applyTheme() {
+        dark = (themeMode==ThemeMode.AUTO) ? isAutoDark() : (themeMode==ThemeMode.DARK);
+        int bg = Color.parseColor(dark?"#0F0F14":"#F8F7FC");
+        root.setBackgroundColor(bg);
+        mainCol.setBackgroundColor(bg);
+        titleView.setTextColor(Color.parseColor(dark?"#F3F4F6":"#1F1F28"));
+        leftDrawer.setBackgroundColor(Color.parseColor(dark?"#18181F":"#FFFFFF"));
+        rightDrawer.setBackgroundColor(Color.parseColor(dark?"#18181F":"#FFFFFF"));
+    }
+
+    int C(String hex){ return Color.parseColor(hex); }
+    int bg(){ return C(dark?"#0F0F14":"#F8F7FC"); }
+    int surface(){ return C(dark?"#23232D":"#FFFFFF"); }
+    int text(){ return C(dark?"#F3F4F6":"#1F1F28"); }
+    int muted(){ return C(dark?"#9CA3AF":"#6B7280"); }
+    int primary(){ return C("#7C3AED"); }
+
+    GradientDrawable round(int color, int radiusDp){ GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(radiusDp)); return d; }
+
+    int dp(int v){ return (int)(v * getResources().getDisplayMetrics().density); }
+
+    void buildUi() {
+        root = new FrameLayout(this);
+        mainCol = new LinearLayout(this); mainCol.setOrientation(LinearLayout.VERTICAL);
+        // top bar
+        LinearLayout top = new LinearLayout(this); top.setOrientation(LinearLayout.HORIZONTAL); top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setPadding(dp(8), dp(10), dp(8), dp(10));
+        ImageButton menuBtn = iconBtn(android.R.drawable.ic_menu_sort_by_size); menuBtn.setOnClickListener(v -> openLeft());
+        titleView = new TextView(this); titleView.setText("Mochila"); titleView.setTextSize(20); titleView.setTypeface(Typeface.DEFAULT_BOLD);
+        LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f); tLp.leftMargin=dp(8);
+        ImageButton panelBtn = iconBtn(android.R.drawable.ic_menu_manage); panelBtn.setOnClickListener(v -> openRight());
+        ImageButton profileBtn = iconBtn(android.R.drawable.ic_menu_myplaces); profileBtn.setOnClickListener(v -> showProfile());
+        top.addView(menuBtn); top.addView(titleView, tLp); top.addView(panelBtn); top.addView(profileBtn);
+        mainCol.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        View line = new View(this); line.setBackgroundColor(C("#33333D")); mainCol.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+
+        scrollWrap = new ScrollView(this); scrollWrap.setFillViewport(true);
+        content = new FrameLayout(this);
+        scrollWrap.addView(content, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        mainCol.addView(scrollWrap, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        root.addView(mainCol, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        // scrim
+        scrim = new View(this); scrim.setBackgroundColor(Color.parseColor("#88000000")); scrim.setVisibility(View.GONE);
+        scrim.setOnClickListener(v -> closeDrawers());
+        root.addView(scrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        // left drawer
+        leftDrawer = new LinearLayout(this); leftDrawer.setOrientation(LinearLayout.VERTICAL); leftDrawer.setPadding(dp(16), dp(30), dp(16), dp(16));
+        FrameLayout.LayoutParams lLp = new FrameLayout.LayoutParams(dp(290), ViewGroup.LayoutParams.MATCH_PARENT);
+        leftDrawer.setVisibility(View.GONE); root.addView(leftDrawer, lLp);
+
+        // right drawer
+        rightDrawer = new LinearLayout(this); rightDrawer.setOrientation(LinearLayout.VERTICAL); rightDrawer.setPadding(dp(16), dp(30), dp(16), dp(16));
+        FrameLayout.LayoutParams rLp = new FrameLayout.LayoutParams(dp(300), ViewGroup.LayoutParams.MATCH_PARENT); rLp.gravity = Gravity.END;
+        rightDrawer.setVisibility(View.GONE); root.addView(rightDrawer, rLp);
+
+        buildLeftDrawer();
+        buildRightDrawer();
+
+        // gesture detection on root
+        root.setOnTouchListener((v, ev) -> handleTouch(ev));
+    }
+
+    ImageButton iconBtn(int res){ ImageButton b=new ImageButton(this); b.setImageResource(res); b.setBackgroundColor(Color.TRANSPARENT); b.setColorFilter(C("#A78BFA")); b.setPadding(dp(8),dp(8),dp(8),dp(8)); return b; }
+
+    boolean handleTouch(MotionEvent ev) {
+        if (showingSplash) return false;
+        switch (ev.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                downX = ev.getX(); downY = ev.getY(); tracking = true; return false;
+            case MotionEvent.ACTION_MOVE:
+                if (!tracking) return false;
+                float dx = ev.getX() - downX; float dy = Math.abs(ev.getY() - downY);
+                if (Math.abs(dx) > dp(60) && Math.abs(dx) > dy) {
+                    if (dx > 0 && leftDrawer.getVisibility()!=View.VISIBLE && rightDrawer.getVisibility()!=View.VISIBLE) { openLeft(); tracking=false; return true; }
+                    if (dx < 0 && rightDrawer.getVisibility()!=View.VISIBLE && leftDrawer.getVisibility()!=View.VISIBLE) { openRight(); tracking=false; return true; }
+                }
+                return false;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL:
+                tracking=false; return false;
+        }
+        return false;
+    }
+    void buildLeftDrawer() {
+        leftDrawer.removeAllViews();
+        TextView brand = new TextView(this); brand.setText("Mochila"); brand.setTextSize(24); brand.setTypeface(Typeface.DEFAULT_BOLD); brand.setTextColor(primary());
+        TextView sub = new TextView(this); sub.setText("…para la familia"); sub.setTextColor(C("#FDE68A")); sub.setTextSize(13);
+        leftDrawer.addView(brand); leftDrawer.addView(sub);
+        leftDrawer.addView(space(16));
+        addDrawerItem(leftDrawer, "Inicio", Screen.LAUNCHER);
+        addDrawerItem(leftDrawer, "Radio", Screen.RADIO);
+        addDrawerItem(leftDrawer, "Televisión", Screen.TV);
+        addDrawerItem(leftDrawer, "Música", Screen.MUSIC);
+        addDrawerItem(leftDrawer, "Películas y Series", Screen.VIDEO);
+        addDrawerItem(leftDrawer, "Documentos", Screen.DOCS);
+        addDrawerItem(leftDrawer, "Mochila Offline", Screen.OFFLINE);
+        addDrawerItem(leftDrawer, "Mis descargas", Screen.BASKET);
+    }
+    void addDrawerItem(LinearLayout drawer, String label, final Screen target) {
+        TextView t = new TextView(this); t.setText(label); t.setTextSize(16); t.setPadding(dp(10),dp(14),dp(10),dp(14)); t.setTextColor(text());
+        t.setOnClickListener(v -> { screen = target; closeDrawers(); render(); });
+        drawer.addView(t);
+    }
+    void buildRightDrawer() {
+        rightDrawer.removeAllViews();
+        TextView h = new TextView(this); h.setText("Panel de control"); h.setTextSize(20); h.setTypeface(Typeface.DEFAULT_BOLD); h.setTextColor(text());
+        rightDrawer.addView(h); rightDrawer.addView(space(10));
+        addActionItem(rightDrawer, "Mi cuenta / Perfil", v -> { closeDrawers(); showProfile(); });
+        addActionItem(rightDrawer, "Mis descargas", v -> { screen=Screen.BASKET; closeDrawers(); render(); });
+        rightDrawer.addView(space(10));
+        TextView ap = new TextView(this); ap.setText("Apariencia"); ap.setTypeface(Typeface.DEFAULT_BOLD); ap.setTextColor(text()); ap.setTextSize(15);
+        rightDrawer.addView(ap); rightDrawer.addView(space(6));
+        addActionItem(rightDrawer, "Automático (batería/ahorro)" + (themeMode==ThemeMode.AUTO?"  ✓":""), v -> { themeMode=ThemeMode.AUTO; applyTheme(); buildRightDrawer(); render(); });
+        addActionItem(rightDrawer, "Claro" + (themeMode==ThemeMode.LIGHT?"  ✓":""), v -> { themeMode=ThemeMode.LIGHT; applyTheme(); buildRightDrawer(); render(); });
+        addActionItem(rightDrawer, "Oscuro" + (themeMode==ThemeMode.DARK?"  ✓":""), v -> { themeMode=ThemeMode.DARK; applyTheme(); buildRightDrawer(); render(); });
+        rightDrawer.addView(space(10));
+        TextView hint = new TextView(this); hint.setTextSize(12); hint.setTextColor(muted());
+        String msg;
+        if (themeMode!=ThemeMode.AUTO) msg = "Modo " + themeMode.name().toLowerCase() + " fijo.";
+        else msg = isAutoDark()? "Automático: oscuro (ahorro/batería baja)." : "Automático: claro (batería suficiente).";
+        hint.setText(msg);
+        rightDrawer.addView(hint);
+    }
+    void addActionItem(LinearLayout parent, String label, View.OnClickListener click) {
+        TextView t = new TextView(this); t.setText(label); t.setTextSize(15); t.setPadding(dp(10),dp(14),dp(10),dp(14)); t.setTextColor(text());
+        t.setOnClickListener(click); parent.addView(t);
+    }
+    View space(int h){ View v=new View(this); v.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(h))); return v; }
+
+    void openLeft(){ rightDrawer.setVisibility(View.GONE); leftDrawer.setVisibility(View.VISIBLE); scrim.setVisibility(View.VISIBLE); buildLeftDrawer(); leftDrawer.bringToFront(); scrim.bringToFront(); leftDrawer.bringToFront(); }
+    void openRight(){ leftDrawer.setVisibility(View.GONE); rightDrawer.setVisibility(View.VISIBLE); scrim.setVisibility(View.VISIBLE); buildRightDrawer(); rightDrawer.bringToFront(); /* scrim under drawer */ scrim.bringToFront(); rightDrawer.bringToFront(); }
+    void closeDrawers(){ leftDrawer.setVisibility(View.GONE); rightDrawer.setVisibility(View.GONE); scrim.setVisibility(View.GONE); }
+
+    void showSplash() {
+        showingSplash = true;
+        content.removeAllViews();
+        LinearLayout s = new LinearLayout(this); s.setOrientation(LinearLayout.VERTICAL); s.setGravity(Gravity.CENTER);
+        s.setBackgroundColor(C("#7C3AED")); s.setPadding(dp(24), dp(80), dp(24), dp(80));
+        TextView logo = new TextView(this); logo.setText("M"); logo.setTextSize(56); logo.setTypeface(Typeface.DEFAULT_BOLD); logo.setTextColor(Color.WHITE);
+        logo.setGravity(Gravity.CENTER); logo.setBackground(round(C("#55FFFFFF"), 28)); logo.setPadding(dp(28),dp(18),dp(28),dp(18));
+        TextView name = new TextView(this); name.setText("Mochila"); name.setTextSize(36); name.setTypeface(Typeface.DEFAULT_BOLD); name.setTextColor(Color.WHITE); name.setGravity(Gravity.CENTER);
+        TextView tag = new TextView(this); tag.setText("…para la familia"); tag.setTextSize(16); tag.setTextColor(C("#FDE68A")); tag.setGravity(Gravity.CENTER);
+        s.addView(logo); s.addView(space(18)); s.addView(name); s.addView(tag);
+        content.addView(s, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        new Handler().postDelayed(() -> { showingSplash=false; screen=Screen.LAUNCHER; render(); }, 1400);
+    }
+    void render() {
+        applyTheme();
+        content.removeAllViews();
+        titleView.setText(titleFor(screen));
+        View v;
+        switch (screen) {
+            case RADIO: v = renderRadio(); break;
+            case TV: v = renderTv(); break;
+            case MUSIC: v = renderMusic(); break;
+            case VIDEO: v = renderVideo(); break;
+            case DOCS: v = renderDocs(); break;
+            case OFFLINE: v = renderOffline(); break;
+            case BASKET: v = renderBasket(); break;
+            case LAUNCHER:
+            default: v = renderLauncher(); break;
+        }
+        content.addView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+    String titleFor(Screen s){
+        switch(s){ case RADIO: return "Radio"; case TV: return "Televisión"; case MUSIC: return "Música"; case VIDEO: return "Películas y Series"; case DOCS: return "Documentos"; case OFFLINE: return "Mochila Offline"; case BASKET: return "Mis descargas"; default: return "Inicio"; }
+    }
+
+    View renderLauncher() {
+        LinearLayout rootL = new LinearLayout(this); rootL.setOrientation(LinearLayout.VERTICAL); rootL.setPadding(dp(18),dp(18),dp(18),dp(24));
+        TextView name = new TextView(this); name.setText("Mochila"); name.setTextSize(30); name.setTypeface(Typeface.DEFAULT_BOLD); name.setTextColor(text());
+        TextView tag = new TextView(this); tag.setText("…para la familia"); tag.setTextColor(primary()); tag.setTextSize(14); tag.setTypeface(Typeface.DEFAULT_BOLD);
+        rootL.addView(name); rootL.addView(tag); rootL.addView(space(22));
+        GridLayout grid = new GridLayout(this); grid.setColumnCount(3);
+        addLauncherIcon(grid, "Radio", Screen.RADIO);
+        addLauncherIcon(grid, "TV", Screen.TV);
+        addLauncherIcon(grid, "Música", Screen.MUSIC);
+        addLauncherIcon(grid, "Video", Screen.VIDEO);
+        addLauncherIcon(grid, "Documentos", Screen.DOCS);
+        addLauncherIcon(grid, "Mochila Offline", Screen.OFFLINE);
+        addLauncherIcon(grid, "Mis descargas", Screen.BASKET);
+        rootL.addView(grid);
+        TextView hint = new TextView(this); hint.setText("\nDesliza → para menú  |  ← para panel de control"); hint.setTextColor(muted()); hint.setTextSize(12); hint.setGravity(Gravity.CENTER);
+        rootL.addView(hint);
+        return rootL;
+    }
+    void addLauncherIcon(GridLayout grid, String label, final Screen target) {
+        LinearLayout item = new LinearLayout(this); item.setOrientation(LinearLayout.VERTICAL); item.setGravity(Gravity.CENTER_HORIZONTAL);
+        GridLayout.LayoutParams lp = new GridLayout.LayoutParams(); lp.width = 0; lp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f); lp.bottomMargin = dp(18); lp.leftMargin=dp(6); lp.rightMargin=dp(6);
+        item.setLayoutParams(lp);
+        TextView icon = new TextView(this); icon.setText(shortIcon(label)); icon.setTextColor(Color.WHITE); icon.setTextSize(20); icon.setTypeface(Typeface.DEFAULT_BOLD);
+        icon.setGravity(Gravity.CENTER); icon.setBackground(round(primary(), 20)); icon.setPadding(0, dp(20), 0, dp(20));
+        LinearLayout.LayoutParams iLp = new LinearLayout.LayoutParams(dp(72), dp(72));
+        icon.setLayoutParams(iLp);
+        TextView t = new TextView(this); t.setText(label); t.setTextColor(text()); t.setTextSize(12); t.setGravity(Gravity.CENTER); t.setPadding(0,dp(8),0,0);
+        item.addView(icon); item.addView(t);
+        item.setOnClickListener(v -> { screen = target; render(); });
+        grid.addView(item);
+    }
+    String shortIcon(String label){
+        if(label.startsWith("Radio")) return "RAD";
+        if(label.equals("TV")) return "TV";
+        if(label.startsWith("Música")) return "♪";
+        if(label.startsWith("Video")) return "▶";
+        if(label.startsWith("Doc")) return "DOC";
+        if(label.contains("Offline")) return "DIR";
+        if(label.contains("desc")) return "CESTA";
+        return "M";
+    }
+    // ---------------- RADIO ----------------
+    View renderRadio() {
+        LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); l.setPadding(dp(14),dp(10),dp(14),dp(20));
+        LinearLayout card = card();
+        Station cur = stations.get(radioIndex);
+        TextView live = new TextView(this); live.setText(radioPlaying?"● EN VIVO":"RADIO"); live.setTextColor(radioPlaying?C("#EF4444"):muted()); live.setTypeface(Typeface.DEFAULT_BOLD); live.setGravity(Gravity.CENTER);
+        TextView name = new TextView(this); name.setText(cur.name); name.setTextSize(24); name.setTypeface(Typeface.DEFAULT_BOLD); name.setTextColor(text()); name.setGravity(Gravity.CENTER);
+        TextView desc = new TextView(this); desc.setText(cur.desc); desc.setTextColor(muted()); desc.setGravity(Gravity.CENTER);
+        card.addView(live); card.addView(name); card.addView(desc); card.addView(space(10));
+        LinearLayout controls = new LinearLayout(this); controls.setOrientation(LinearLayout.HORIZONTAL); controls.setGravity(Gravity.CENTER);
+        controls.addView(smallBtn("Anterior", v -> { playRadio(radioIndex-1); }));
+        controls.addView(smallBtn(radioLoading?"..." : (radioPlaying?"Pausar":"Play"), v -> { toggleRadio(); }));
+        controls.addView(smallBtn("Siguiente", v -> { playRadio(radioIndex+1); }));
+        boolean fav = favorites.contains(cur.id);
+        controls.addView(smallBtn(fav?"♥ Fav":"♡ Fav", v -> { toggleFav(cur.id); render(); }));
+        card.addView(controls);
+        if (radioError != null) { TextView err = new TextView(this); err.setText(radioError); err.setTextColor(C("#EF4444")); err.setGravity(Gravity.CENTER); card.addView(err); }
+        l.addView(card); l.addView(space(12));
+        TextView h = new TextView(this); h.setText("Emisoras (favoritos primero)"); h.setTextSize(18); h.setTypeface(Typeface.DEFAULT_BOLD); h.setTextColor(text());
+        l.addView(h); l.addView(space(8));
+        List<Station> ordered = new ArrayList<Station>(stations);
+        Collections.sort(ordered, (a,b) -> {
+            int fa = favorites.contains(a.id)?0:1; int fb = favorites.contains(b.id)?0:1;
+            if (fa!=fb) return fa-fb; return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+        });
+        for (final Station st : ordered) {
+            LinearLayout row = cardRow(st.id.equals(cur.id));
+            LinearLayout col = new LinearLayout(this); col.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            TextView n = new TextView(this); n.setText(st.name); n.setTextColor(text()); n.setTypeface(Typeface.DEFAULT_BOLD);
+            TextView d = new TextView(this); d.setText(st.desc); d.setTextColor(muted()); d.setTextSize(12); d.setMaxLines(1);
+            col.addView(n); col.addView(d);
+            row.addView(col, cLp);
+            TextView heart = new TextView(this); heart.setText(favorites.contains(st.id)?"♥":"♡"); heart.setTextSize(20); heart.setTextColor(favorites.contains(st.id)?C("#EF4444"):muted()); heart.setPadding(dp(10),dp(6),dp(4),dp(6));
+            heart.setOnClickListener(v -> { toggleFav(st.id); render(); });
+            row.addView(heart);
+            row.setOnClickListener(v -> { int idx=indexOfStation(st.id); if(idx>=0) playRadio(idx); });
+            l.addView(row); l.addView(space(8));
+        }
+        return l;
+    }
+    int indexOfStation(String id){ for(int i=0;i<stations.size();i++) if(stations.get(i).id.equals(id)) return i; return -1; }
+    void toggleFav(String id){ if(favorites.contains(id)) favorites.remove(id); else favorites.add(id); }
+    void ensureRadioPlayer(){ if(radioPlayer==null){ radioPlayer=new MediaPlayer(); radioPlayer.setAudioAttributes(new AudioAttributes.Builder().setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).setUsage(AudioAttributes.USAGE_MEDIA).build()); } }
+    void playRadio(int i){ radioIndex = (i + stations.size()) % stations.size(); radioError=null; radioLoading=true; render();
+        ensureRadioPlayer();
+        try { radioPlayer.reset(); } catch(Exception ignored) {}
+        try {
+            radioPlayer.setDataSource(this, Uri.parse(stations.get(radioIndex).stream));
+            radioPlayer.setOnPreparedListener(mp -> { radioLoading=false; mp.start(); radioPlaying=true; render(); });
+            radioPlayer.setOnErrorListener((mp,what,extra) -> { radioLoading=false; radioPlaying=false; radioError="No se pudo conectar."; render(); return true; });
+            radioPlayer.prepareAsync();
+        } catch(Exception e){ radioLoading=false; radioPlaying=false; radioError="Error al iniciar la emisora."; render(); }
+    }
+    void toggleRadio(){ if(radioPlaying || radioLoading){ try{ if(radioPlayer!=null) radioPlayer.reset(); }catch(Exception ignored){} radioPlaying=false; radioLoading=false; render(); } else { playRadio(radioIndex); } }
+    void releaseRadio(){ try{ if(radioPlayer!=null){ radioPlayer.release(); radioPlayer=null; } }catch(Exception ignored){} }
+    // ---------------- TV ----------------
+    View renderTv() {
+        LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); l.setPadding(dp(12),dp(10),dp(12),dp(20));
+        LinearLayout card = card();
+        LinearLayout screenBox = new LinearLayout(this); screenBox.setOrientation(LinearLayout.VERTICAL); screenBox.setGravity(Gravity.CENTER);
+        screenBox.setBackgroundColor(Color.BLACK); screenBox.setPadding(dp(16),dp(28),dp(16),dp(28));
+        TextView tvIcon = new TextView(this); tvIcon.setText("TV"); tvIcon.setTextColor(Color.WHITE); tvIcon.setTextSize(28); tvIcon.setTypeface(Typeface.DEFAULT_BOLD); tvIcon.setGravity(Gravity.CENTER);
+        TextView chName = new TextView(this); chName.setText(tvChannels.get(videoIndex < 0 ? 0 : 0).name); chName.setTextColor(Color.WHITE); chName.setTextSize(18); chName.setTypeface(Typeface.DEFAULT_BOLD); chName.setGravity(Gravity.CENTER);
+        // keep a selected tv index
+        screenBox.addView(tvIcon); screenBox.addView(chName);
+        TextView live = new TextView(this); live.setText("● EN VIVO"); live.setTextColor(C("#F87171")); live.setTypeface(Typeface.DEFAULT_BOLD); live.setGravity(Gravity.CENTER); screenBox.addView(live);
+        screenBox.addView(space(10));
+        Button open = new Button(this); open.setText("Ver canal"); styleBtn(open);
+        screenBox.addView(open);
+        card.addView(screenBox);
+        TextView desc = new TextView(this); desc.setText(tvChannels.get(tvIndex).desc); desc.setTextColor(muted()); desc.setPadding(dp(12),dp(12),dp(12),dp(12));
+        TextView nm = new TextView(this); nm.setText(tvChannels.get(tvIndex).name); nm.setTextColor(text()); nm.setTextSize(18); nm.setTypeface(Typeface.DEFAULT_BOLD); nm.setPadding(dp(12),dp(10),dp(12),dp(0));
+        card.addView(nm); card.addView(desc);
+        l.addView(card); l.addView(space(12));
+        // wire up current selection
+        chName.setText(tvChannels.get(tvIndex).name);
+        open.setOnClickListener(v -> openUrl(tvChannels.get(tvIndex).url));
+        TextView h = new TextView(this); h.setText("Canales"); h.setTextSize(18); h.setTypeface(Typeface.DEFAULT_BOLD); h.setTextColor(text());
+        l.addView(h); l.addView(space(8));
+        for (int i=0;i<tvChannels.size();i++) {
+            final int idx=i; final TvCh ch = tvChannels.get(i);
+            LinearLayout row = cardRow(idx==tvIndex);
+            TextView num = new TextView(this); num.setText(String.valueOf(i+1)); num.setTextColor(primary()); num.setTypeface(Typeface.DEFAULT_BOLD); num.setPadding(0,0,dp(12),0);
+            LinearLayout col = new LinearLayout(this); col.setOrientation(LinearLayout.VERTICAL); LinearLayout.LayoutParams cLp=new LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f);
+            TextView n = new TextView(this); n.setText(ch.name); n.setTextColor(text()); n.setTypeface(Typeface.DEFAULT_BOLD);
+            TextView d = new TextView(this); d.setText(ch.desc); d.setTextColor(muted()); d.setTextSize(12); d.setMaxLines(1);
+            col.addView(n); col.addView(d);
+            TextView tag = new TextView(this); tag.setText("EN VIVO"); tag.setTextColor(C("#EF4444")); tag.setTextSize(10); tag.setTypeface(Typeface.DEFAULT_BOLD);
+            row.addView(num); row.addView(col,cLp); row.addView(tag);
+            row.setOnClickListener(v -> { tvIndex=idx; render(); });
+            l.addView(row); l.addView(space(8));
+        }
+        return l;
+    }
+    int tvIndex = 0;
+    void openUrl(String url){ try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch(Exception e){ Toast.makeText(this,"No se pudo abrir el enlace",Toast.LENGTH_SHORT).show(); } }
+
+    // ---------------- MUSIC ----------------
+    View renderMusic() {
+        LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); l.setPadding(dp(16),dp(10),dp(16),dp(20));
+        LinearLayout card = card();
+        TextView icon = new TextView(this); icon.setText("♪"); icon.setTextSize(44); icon.setTextColor(primary()); icon.setGravity(Gravity.CENTER);
+        TextView label = new TextView(this); label.setText("Reproductor de música"); label.setTextColor(muted()); label.setGravity(Gravity.CENTER);
+        TextView name = new TextView(this); name.setText(musicNames[musicIndex]); name.setTextSize(22); name.setTypeface(Typeface.DEFAULT_BOLD); name.setTextColor(text()); name.setGravity(Gravity.CENTER);
+        card.addView(icon); card.addView(label); card.addView(name); card.addView(space(10));
+        LinearLayout controls = new LinearLayout(this); controls.setGravity(Gravity.CENTER); controls.setOrientation(LinearLayout.HORIZONTAL);
+        controls.addView(smallBtn("Anterior", v -> playMusic(musicIndex-1)));
+        controls.addView(smallBtn(musicPlaying?"Pausar":"Play", v -> toggleMusic()));
+        controls.addView(smallBtn("Siguiente", v -> playMusic(musicIndex+1)));
+        card.addView(controls);
+        l.addView(card); l.addView(space(14));
+        TextView h = new TextView(this); h.setText("Lista de reproducción"); h.setTypeface(Typeface.DEFAULT_BOLD); h.setTextColor(text()); h.setTextSize(16); l.addView(h); l.addView(space(8));
+        for(int i=0;i<musicNames.length;i++){ final int idx=i; LinearLayout row=cardRow(idx==musicIndex);
+            TextView n=new TextView(this); n.setText((i+1)+".  "+musicNames[i]); n.setTextColor(text()); row.addView(n); row.setOnClickListener(v -> playMusic(idx)); l.addView(row); l.addView(space(8)); }
+        return l;
+    }
+    void ensureMusicPlayer(){ if(musicPlayer==null){ musicPlayer=new MediaPlayer(); musicPlayer.setAudioAttributes(new AudioAttributes.Builder().setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).setUsage(AudioAttributes.USAGE_MEDIA).build()); } }
+    void playMusic(int i){ musicIndex=(i+musicNames.length)%musicNames.length; ensureMusicPlayer(); try{ musicPlayer.reset(); musicPlayer.setDataSource(this, Uri.parse(SAMPLE_AUDIO)); musicPlayer.setOnPreparedListener(mp -> { mp.start(); musicPlaying=true; render(); }); musicPlayer.prepareAsync(); }catch(Exception e){ Toast.makeText(this,"No se pudo reproducir",Toast.LENGTH_SHORT).show(); } }
+    void toggleMusic(){ ensureMusicPlayer(); try{ if(musicPlaying){ musicPlayer.pause(); musicPlaying=false; render(); } else { if(musicPlayer.getDuration()>0){ musicPlayer.start(); musicPlaying=true; render(); } else playMusic(musicIndex); } }catch(Exception e){ playMusic(musicIndex); } }
+    void releaseMusic(){ try{ if(musicPlayer!=null){ musicPlayer.release(); musicPlayer=null; } }catch(Exception ignored){} }
+    // ---------------- VIDEO ----------------
+    View renderVideo() {
+        LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); l.setPadding(dp(12),dp(10),dp(12),dp(20));
+        LinearLayout card = card();
+        FrameLayout videoFrame = new FrameLayout(this); videoFrame.setBackgroundColor(Color.BLACK);
+        videoView = new VideoView(this);
+        videoFrame.addView(videoView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(230)));
+        card.addView(videoFrame);
+        TextView name = new TextView(this); name.setText(videoNames[videoIndex]); name.setTextColor(text()); name.setTextSize(18); name.setTypeface(Typeface.DEFAULT_BOLD); name.setPadding(dp(12),dp(10),dp(12),dp(2));
+        TextView meta = new TextView(this); meta.setText("Películas y series"); meta.setTextColor(muted()); meta.setPadding(dp(12),dp(0),dp(12),dp(12));
+        card.addView(name); card.addView(meta);
+        l.addView(card); l.addView(space(10));
+        LinearLayout controls = new LinearLayout(this); controls.setOrientation(LinearLayout.HORIZONTAL); controls.setGravity(Gravity.CENTER);
+        controls.addView(smallBtn("Anterior", v -> { videoIndex=(videoIndex-1+videoNames.length)%videoNames.length; render(); }));
+        controls.addView(smallBtn("Play/Pausa", v -> { if(videoView!=null){ if(videoView.isPlaying()) videoView.pause(); else videoView.start(); } }));
+        controls.addView(smallBtn("Siguiente", v -> { videoIndex=(videoIndex+1)%videoNames.length; render(); }));
+        l.addView(controls); l.addView(space(10));
+        TextView h = new TextView(this); h.setText("Lista (Películas y Series)"); h.setTextColor(text()); h.setTypeface(Typeface.DEFAULT_BOLD); h.setTextSize(16); l.addView(h); l.addView(space(8));
+        for(int i=0;i<videoNames.length;i++){ final int idx=i; LinearLayout row=cardRow(idx==videoIndex); TextView t=new TextView(this); t.setText("▶  "+videoNames[i]); t.setTextColor(text()); row.addView(t); row.setOnClickListener(v->{ videoIndex=idx; render(); }); l.addView(row); l.addView(space(8)); }
+        // start video
+        try { videoView.setVideoURI(Uri.parse(SAMPLE_VIDEO)); videoView.setOnPreparedListener(mp -> { mp.setLooping(false); videoView.start(); }); } catch(Exception ignored) {}
+        return l;
+    }
+    // ---------------- DOCS / ESTANQUILLO ----------------
+    View renderDocs() {
+        LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); l.setPadding(dp(16),dp(10),dp(16),dp(20));
+        TextView h = new TextView(this); h.setText("Estanquillo (Documentos / Libros)"); h.setTextSize(22); h.setTypeface(Typeface.DEFAULT_BOLD); h.setTextColor(text());
+        l.addView(h); l.addView(space(10));
+        String[][] books = new String[][]{
+            {"El Flamboyán Rojo","Juan Carlos Díaz · PDF"},
+            {"Casa Vieja","María Lilia García · EPUB"},
+            {"Programación Básica","Manuales · PDF"},
+            {"Orígenes (audiolibro)","Juan René Betancourt · M4B"}
+        };
+        for(String[] b : books){
+            LinearLayout row = cardRow(false);
+            TextView icon = new TextView(this); icon.setText("DOC"); icon.setTextColor(primary()); icon.setTypeface(Typeface.DEFAULT_BOLD); icon.setPadding(0,0,dp(12),0);
+            LinearLayout col = new LinearLayout(this); col.setOrientation(LinearLayout.VERTICAL);
+            TextView t = new TextView(this); t.setText(b[0]); t.setTextColor(text()); t.setTypeface(Typeface.DEFAULT_BOLD);
+            TextView m = new TextView(this); m.setText(b[1]); m.setTextColor(muted()); m.setTextSize(12);
+            col.addView(t); col.addView(m); row.addView(icon); row.addView(col);
+            row.setOnClickListener(v -> Toast.makeText(this, b[0] + " (demo local)", Toast.LENGTH_SHORT).show());
+            l.addView(row); l.addView(space(8));
+        }
+        TextView note = new TextView(this); note.setText("Libros/audiolibros locales del directorio Mochila Offline (Estanquillo)."); note.setTextColor(muted()); note.setTextSize(12);
+        l.addView(space(6)); l.addView(note);
+        return l;
+    }
+
+    // ---------------- OFFLINE ----------------
+    View renderOffline() {
+        LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); l.setPadding(dp(12),dp(10),dp(12),dp(20));
+        // breadcrumb / back
+        LinearLayout top = new LinearLayout(this); top.setOrientation(LinearLayout.HORIZONTAL); top.setGravity(Gravity.CENTER_VERTICAL);
+        if (fsPath.size() > 1) {
+            Button back = new Button(this); back.setText("←"); styleBtn(back); back.setOnClickListener(v -> { fsPath.remove(fsPath.size()-1); render(); });
+            top.addView(back);
+        }
+        TextView path = new TextView(this); path.setText(joinPath()); path.setTextColor(text()); path.setTypeface(Typeface.DEFAULT_BOLD); path.setPadding(dp(8),0,0,0);
+        top.addView(path); l.addView(top); l.addView(space(10));
+
+        ArrayList<FsNode> items = currentList();
+        if (items.isEmpty()) {
+            TextView empty = new TextView(this); empty.setText("Carpeta vacía."); empty.setTextColor(muted()); l.addView(empty);
+        }
+        for (int i=0;i<items.size();i++) {
+            final int idx=i; final FsNode node = items.get(i);
+            final boolean isProtected = (fsPath.size()==1 && ROOT_IMMUTABLE.contains(node.name));
+            LinearLayout row = cardRow(false);
+            TextView icon = new TextView(this); icon.setText(node.dir?"[DIR]":"[FILE]"); icon.setTextColor(node.dir?C("#FACC15"):primary()); icon.setTypeface(Typeface.DEFAULT_BOLD); icon.setPadding(0,0,dp(10),0);
+            LinearLayout col = new LinearLayout(this); col.setOrientation(LinearLayout.VERTICAL); LinearLayout.LayoutParams cLp=new LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f);
+            TextView n = new TextView(this); n.setText(node.name); n.setTextColor(text()); n.setTypeface(Typeface.DEFAULT_BOLD);
+            String meta = node.dir ? (node.children.size()+" elementos" + (isProtected?" · raíz":"")) : (node.size==null||node.size.isEmpty()?"archivo":node.size);
+            TextView m = new TextView(this); m.setText(meta); m.setTextColor(muted()); m.setTextSize(12);
+            col.addView(n); col.addView(m);
+            row.addView(icon); row.addView(col, cLp);
+            if (!isProtected) {
+                TextView del = new TextView(this); del.setText("Eliminar"); del.setTextColor(C("#EF4444")); del.setTextSize(12); del.setPadding(dp(8),dp(8),dp(4),dp(8));
+                del.setOnClickListener(v -> { items.remove(idx); render(); });
+                row.addView(del);
+            }
+            row.setOnClickListener(v -> { if(node.dir){ fsPath.add(node.name); render(); } else { Toast.makeText(this, node.name, Toast.LENGTH_SHORT).show(); } });
+            l.addView(row); l.addView(space(8));
+        }
+        return l;
+    }
+    String joinPath(){ StringBuilder sb=new StringBuilder(); for(int i=0;i<fsPath.size();i++){ if(i>0) sb.append(" / "); sb.append(fsPath.get(i)); } return sb.toString(); }
+    ArrayList<FsNode> currentList(){
+        ArrayList<FsNode> list = offlineTree;
+        for(int i=1;i<fsPath.size();i++){ String seg=fsPath.get(i); FsNode found=null; for(FsNode n:list){ if(n.dir && n.name.equals(seg)){ found=n; break; } } if(found==null) return new ArrayList<FsNode>(); list=found.children; }
+        return list;
+    }
+
+    // ---------------- BASKET ----------------
+    View renderBasket() {
+        LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); l.setGravity(Gravity.CENTER); l.setPadding(dp(24),dp(60),dp(24),dp(60));
+        TextView icon = new TextView(this); icon.setText("CESTA"); icon.setTextColor(primary()); icon.setTextSize(28); icon.setTypeface(Typeface.DEFAULT_BOLD); icon.setGravity(Gravity.CENTER);
+        TextView h = new TextView(this); h.setText("Mis descargas"); h.setTextColor(text()); h.setTextSize(24); h.setTypeface(Typeface.DEFAULT_BOLD); h.setGravity(Gravity.CENTER);
+        TextView m = new TextView(this); m.setText("Tu cesta de descargas aparecerá aquí."); m.setTextColor(muted()); m.setGravity(Gravity.CENTER);
+        l.addView(icon); l.addView(space(12)); l.addView(h); l.addView(space(8)); l.addView(m);
+        return l;
+    }
+    // ---------------- helpers / ui ----------------
+    LinearLayout card(){ LinearLayout c=new LinearLayout(this); c.setOrientation(LinearLayout.VERTICAL); c.setBackground(round(surface(), 18)); c.setPadding(dp(14),dp(14),dp(14),dp(14)); return c; }
+    LinearLayout cardRow(boolean active){ LinearLayout r=new LinearLayout(this); r.setOrientation(LinearLayout.HORIZONTAL); r.setGravity(Gravity.CENTER_VERTICAL); r.setBackground(round(active?C(dark?"#3B2D5C":"#EDE9FE"):surface(), 14)); r.setPadding(dp(14),dp(12),dp(14),dp(12)); return r; }
+    Button smallBtn(String text, View.OnClickListener click){ Button b=new Button(this); b.setText(text); b.setAllCaps(false); b.setTextSize(12); styleBtn(b); LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT); lp.leftMargin=dp(4); lp.rightMargin=dp(4); b.setLayoutParams(lp); b.setOnClickListener(click); return b; }
+    void styleBtn(Button b){ b.setBackground(round(primary(), 12)); b.setTextColor(Color.WHITE); b.setPadding(dp(12),dp(8),dp(12),dp(8)); }
+
+    void showProfile() {
+        String mode = (themeMode==ThemeMode.AUTO?"Automático (batería/ahorro)": themeMode==ThemeMode.DARK?"Oscuro":"Claro");
+        String hint = (themeMode!=ThemeMode.AUTO) ? "Modo fijo: "+mode+"." : (isAutoDark()?"Automático activo: oscuro (ahorro/batería baja).":"Automático activo: claro (batería suficiente).");
+        new AlertDialog.Builder(this)
+            .setTitle("Perfil")
+            .setMessage("Jordan Vega\nGestor de Mochila\n\nTema: "+mode+"\n"+hint)
+            .setPositiveButton("Cambiar tema", (d,w) -> {
+                String[] opts = new String[]{"Automático (batería/ahorro)","Claro","Oscuro"};
+                int checked = themeMode==ThemeMode.AUTO?0: themeMode==ThemeMode.LIGHT?1:2;
+                new AlertDialog.Builder(this).setTitle("Apariencia").setSingleChoiceItems(opts, checked, (dd,which) -> {
+                    themeMode = (which==0?ThemeMode.AUTO: which==1?ThemeMode.LIGHT:ThemeMode.DARK);
+                    applyTheme(); buildRightDrawer(); render(); dd.dismiss();
+                }).setNegativeButton("Cerrar", null).show();
+            })
+            .setNegativeButton("Cerrar", null)
+            .show();
+    }
+
+    ArrayList<FsNode> defaultOfflineTree() {
+        ArrayList<FsNode> root = new ArrayList<FsNode>();
+        FsNode apps = dir("Aplicaciones"); apps.children.add(file("Reproductor Mochila 2.1.apk","12 MB")); apps.children.add(file("Lodox Retro Arcade.apk","48 MB")); root.add(apps);
+        FsNode terr = dir("De mi terruño"); FsNode vcampo = dir("Voces del Campo - Parranda y Son"); vcampo.children.add(file("01 - La Cuajada.mp3","7.8 MB")); vcampo.children.add(file("02 - Parranda Vieja.mp3","8.1 MB")); terr.children.add(vcampo); root.add(terr);
+        FsNode edu = dir("Educación para Todos"); edu.children.add(file("Matemática Secundaria - Lección 1.mp4","184 MB")); edu.children.add(file("Programación Básica.pdf","4.3 MB")); root.add(edu);
+        FsNode est = dir("Estanquillo"); FsNode libros = dir("Libros"); libros.children.add(file("Juan Carlos Díaz - El Flamboyán Rojo.pdf","3.8 MB")); FsNode audio = dir("Audiolibros"); audio.children.add(file("Orígenes.m4b","42 MB")); est.children.add(libros); est.children.add(audio); root.add(est);
+        FsNode ludox = dir("Ludox"); ludox.children.add(file("Lodox Kart.apk","52 MB")); root.add(ludox);
+        FsNode mdc = dir("Me Dicen Cuba"); FsNode novelas = dir("Novelas Finalizadas"); novelas.children.add(file("La Rosa de Pantaleón EP01.mp4","210 MB")); mdc.children.add(novelas); root.add(mdc);
+        root.add(dir("Somos el Mundo"));
+        FsNode util = dir("Utilisimo"); util.children.add(file("Herramientas Mochila.zip","24.8 MB")); root.add(util);
+        return root;
+    }
+    FsNode dir(String n){ return new FsNode(n,true,""); }
+    FsNode file(String n,String s){ return new FsNode(n,false,s); }
+}

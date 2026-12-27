@@ -1,0 +1,30 @@
+﻿node_modules/
+dist/
+.env
+.env.local
+*.log
+.DS_Store
+Thumbs.db
+
+# Gradle / Android build
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android-manual/build/
+*.iml
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+
+# Misc
+mochila_hls_docker-main.zip
+mobile-test.html
+E:\tmp/
+
+# Duplicados locales
+Proyecto Mochila/
+mobile-test.html
+

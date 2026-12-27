@@ -1,0 +1,563 @@
+{
+  "info": {
+    "name": "Streaming API - Mochila",
+    "description": "Colección completa de endpoints para la API de streaming",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000/api",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Admin User\",\n  \"email\": \"admin@example.com\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "register"]
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Géneros",
+      "item": [
+        {
+          "name": "Listar géneros",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/genres",
+              "host": ["{{base_url}}"],
+              "path": ["genres"]
+            }
+          }
+        },
+        {
+          "name": "Crear género",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Acción\",\n  \"slug\": \"accion\",\n  \"description\": \"Películas y series de acción\",\n  \"icon_url\": \"https://example.com/icon.png\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/genres",
+              "host": ["{{base_url}}"],
+              "path": ["genres"]
+            }
+          }
+        },
+        {
+          "name": "Ver contenido de género",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/genres/1/content",
+              "host": ["{{base_url}}"],
+              "path": ["genres", "1", "content"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Series",
+      "item": [
+        {
+          "name": "Listar series",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/series",
+              "host": ["{{base_url}}"],
+              "path": ["series"]
+            }
+          }
+        },
+        {
+          "name": "Crear serie",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Breaking Bad\",\n  \"description\": \"Un profesor de química se convierte en fabricante de metanfetaminas\",\n  \"genre_id\": 1,\n  \"poster_url\": \"https://example.com/poster.jpg\",\n  \"backdrop_url\": \"https://example.com/backdrop.jpg\",\n  \"release_year\": 2008,\n  \"rating\": 9.5,\n  \"is_active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/series",
+              "host": ["{{base_url}}"],
+              "path": ["series"]
+            }
+          }
+        },
+        {
+          "name": "Agregar temporada",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"season_number\": 1,\n  \"title\": \"Temporada 1\",\n  \"description\": \"Primera temporada de Breaking Bad\",\n  \"poster_url\": \"https://example.com/season1.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/series/1/seasons",
+              "host": ["{{base_url}}"],
+              "path": ["series", "1", "seasons"]
+            }
+          }
+        },
+        {
+          "name": "Agregar episodio",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"episode_number\": 1,\n  \"title\": \"Pilot\",\n  \"description\": \"Walter White recibe un diagnóstico devastador\",\n  \"thumbnail_url\": \"https://example.com/ep1.jpg\",\n  \"duration\": 3480\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/seasons/1/episodes",
+              "host": ["{{base_url}}"],
+              "path": ["seasons", "1", "episodes"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Música",
+      "item": [
+        {
+          "name": "Listar música",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/songs?type=album",
+              "host": ["{{base_url}}"],
+              "path": ["songs"],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "album"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear álbum",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Abbey Road\",\n  \"description\": \"Álbum icónico de The Beatles\",\n  \"type\": \"album\",\n  \"genre_id\": 2,\n  \"poster_url\": \"https://example.com/abbey-road.jpg\",\n  \"release_year\": 1969,\n  \"rating\": 9.0,\n  \"is_active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/songs",
+              "host": ["{{base_url}}"],
+              "path": ["songs"]
+            }
+          }
+        },
+        {
+          "name": "Agregar canción a álbum",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Come Together\",\n  \"artist\": \"The Beatles\",\n  \"track_number\": 1,\n  \"duration\": 259\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/songs/1/tracks",
+              "host": ["{{base_url}}"],
+              "path": ["songs", "1", "tracks"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Archivos de Media",
+      "item": [
+        {
+          "name": "Agregar archivo a contenido",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"file_path\": \"/storage/videos/movie_1080p.mp4\",\n  \"file_size\": 2147483648,\n  \"file_format\": \"mp4\",\n  \"quality\": \"1080p\",\n  \"codec\": \"h264\",\n  \"status\": \"completed\",\n  \"duration\": 7200\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/content/1/media-files",
+              "host": ["{{base_url}}"],
+              "path": ["content", "1", "media-files"]
+            }
+          }
+        },
+        {
+          "name": "Agregar archivo a episodio",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"file_path\": \"/storage/videos/episode_720p.mp4\",\n  \"file_size\": 1073741824,\n  \"file_format\": \"mp4\",\n  \"quality\": \"720p\",\n  \"codec\": \"h264\",\n  \"status\": \"completed\",\n  \"duration\": 3480\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/episodes/1/media-files",
+              "host": ["{{base_url}}"],
+              "path": ["episodes", "1", "media-files"]
+            }
+          }
+        },
+        {
+          "name": "Actualizar estado",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"completed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/media-files/1/status",
+              "host": ["{{base_url}}"],
+              "path": ["media-files", "1", "status"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Subtítulos",
+      "item": [
+        {
+          "name": "Agregar subtítulo a contenido",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"language\": \"es\",\n  \"file_path\": \"/storage/subtitles/movie_es.srt\",\n  \"format\": \"srt\",\n  \"is_default\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/content/1/subtitles",
+              "host": ["{{base_url}}"],
+              "path": ["content", "1", "subtitles"]
+            }
+          }
+        },
+        {
+          "name": "Establecer como predeterminado",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/subtitles/1/set-default",
+              "host": ["{{base_url}}"],
+              "path": ["subtitles", "1", "set-default"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Playlists",
+      "item": [
+        {
+          "name": "Mis playlists",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/playlists/my-playlists",
+              "host": ["{{base_url}}"],
+              "path": ["playlists", "my-playlists"]
+            }
+          }
+        },
+        {
+          "name": "Crear playlist",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Mis Favoritas\",\n  \"description\": \"Playlist de mis películas favoritas\",\n  \"is_public\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/playlists",
+              "host": ["{{base_url}}"],
+              "path": ["playlists"]
+            }
+          }
+        },
+        {
+          "name": "Agregar contenido a playlist",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content_id\": 1,\n  \"position\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/playlists/1/add-content",
+              "host": ["{{base_url}}"],
+              "path": ["playlists", "1", "add-content"]
+            }
+          }
+        },
+        {
+          "name": "Reordenar playlist",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    { \"id\": 1, \"position\": 0 },\n    { \"id\": 2, \"position\": 1 },\n    { \"id\": 3, \"position\": 2 }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/playlists/1/reorder",
+              "host": ["{{base_url}}"],
+              "path": ["playlists", "1", "reorder"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

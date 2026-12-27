@@ -1,0 +1,31 @@
+node_modules
+npm-debug.log
+.git
+.gitignore
+README.md
+.env
+.env.*.local
+.DS_Store
+Thumbs.db
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+bootstrap/cache/*
+.vscode
+.idea
+*.swp
+*.swo
+*~
+.env.example
+vendor
+coverage
+tests
+# El contexto de build es la raíz del proyecto: las rutas de arriba no
+# alcanzan a backend/. Los discos de prueba (Storage::fake) y los audios de
+# la radio no pertenecen a la imagen de PHP (se montan como volumen).
+backend/storage/framework/testing
+radio
+# Cada imagen instala sus dependencias dentro del build. Copiar los
+# node_modules del host rompe el build (binarios glibc en Alpine/musl).
+**/node_modules

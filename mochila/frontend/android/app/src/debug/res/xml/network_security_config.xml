@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solo builds de debug: permite HTTP sin TLS hacia el Docker local
+     (10.0.2.2 desde el emulador, o la IP de la LAN desde un móvil). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

@@ -1,0 +1,38 @@
+# Este archivo se usa automáticamente en desarrollo
+# Para deshabilitarlo, renómbralo o elimínalo
+
+services:
+  php:
+    # Cambiar a ambiente de desarrollo
+    environment:
+      - APP_ENV=local
+      - APP_DEBUG=true
+    # Agregar bind mount para hot reload
+    volumes:
+      - ./backend:/var/www/backend
+      - php_logs:/var/log/php
+      - ./radio:/var/www/radio
+      # El php.ini de producción cachea bytecode sin revisar cambios en
+      # disco (opcache.validate_timestamps=0), lo que rompe el hot-reload
+      # del backend montado. Este override lo revierte solo en dev.
+      - ./docker/php/opcache-dev.ini:/usr/local/etc/php/conf.d/99-opcache-dev.ini
+
+  nginx:
+    # El puerto 80 del host está ocupado por el nginx del sistema (sirve
+    # otros proyectos en esta máquina); el puerto real de la app es el 9502
+    # definido en docker-compose.yml. Aquí solo se agrega el 443 opcional.
+    ports:
+      - "443:443"
+
+  # Mailpit: atrapa todos los correos en desarrollo (UI en http://localhost:8025)
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: mochila_mailpit
+    ports:
+      - "8025:8025"  # Web UI
+      - "1025:1025"  # SMTP
+    networks:
+      - mochila_network
+
+volumes:
+  php_logs:

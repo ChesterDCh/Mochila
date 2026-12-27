@@ -1,0 +1,270 @@
+services:
+  # PHP-FPM Service
+  php:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mochila_php
+    restart: unless-stopped
+    working_dir: /var/www/backend
+    volumes:
+      - ./backend:/var/www/backend
+      - php_logs:/var/log/php
+      # Radio: Laravel guarda las pistas y escribe playlist/estado para ices2
+      - ./radio:/var/www/radio
+    ports:
+      - "9000:9000"
+    environment:
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_DATABASE=${DB_DATABASE:-mochila}
+      - DB_USERNAME=${DB_USERNAME:-mochila_user}
+      - DB_PASSWORD=${DB_PASSWORD:-mochila_password}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - RADIO_PATH=/var/www/radio
+      - ICECAST_URL=http://icecast:8000
+    depends_on:
+      - mysql
+      - redis
+    networks:
+      - mochila_network
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit((int)!extension_loaded('pdo'));"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  # Worker de colas: conversión de videos a HLS (calidad adaptativa) y
+  # demás jobs. Misma imagen y código que php; ffmpeg ya está instalado.
+  # --timeout debe superar el $timeout de TranscodeToHls (3 h + margen).
+  queue:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mochila_queue
+    restart: unless-stopped
+    # Mismo usuario que PHP-FPM: si no, los HLS quedan como root y la API no puede borrarlos
+    user: www-data
+    working_dir: /var/www/backend
+    command: php artisan queue:work database --sleep=3 --tries=1 --timeout=11100 --memory=512
+    volumes:
+      - ./backend:/var/www/backend
+      - php_logs:/var/log/php
+    environment:
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_DATABASE=${DB_DATABASE:-mochila}
+      - DB_USERNAME=${DB_USERNAME:-mochila_user}
+      - DB_PASSWORD=${DB_PASSWORD:-mochila_password}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - DB_QUEUE_RETRY_AFTER=11400
+    depends_on:
+      - mysql
+      - redis
+    networks:
+      - mochila_network
+
+  # Tareas programadas (routes/console.php): p. ej. disk:check cada hora,
+  # que avisa por correo si el disco alcanza LIMIT_DISK
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mochila_scheduler
+    restart: unless-stopped
+    working_dir: /var/www/backend
+    command: php artisan schedule:work
+    volumes:
+      - ./backend:/var/www/backend
+      - ./radio:/var/www/radio
+      - php_logs:/var/log/php
+    environment:
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_DATABASE=${DB_DATABASE:-mochila}
+      - DB_USERNAME=${DB_USERNAME:-mochila_user}
+      - DB_PASSWORD=${DB_PASSWORD:-mochila_password}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - RADIO_PATH=/var/www/radio
+    depends_on:
+      - mysql
+      - redis
+    networks:
+      - mochila_network
+
+  # MySQL Service
+  mysql:
+    image: mysql:8.0
+    container_name: mochila_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-mochila}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_password}
+      MYSQL_USER: ${DB_USERNAME:-mochila_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-mochila_password}
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./docker/mysql/my.cnf:/etc/mysql/conf.d/my.cnf
+    networks:
+      - mochila_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  # Nginx Service
+  nginx:
+    image: nginx:alpine
+    container_name: mochila_nginx
+    restart: unless-stopped
+    ports:
+      - "9502:80"
+      - "443:443"
+    volumes:
+      - ./backend:/var/www/backend
+      - ./docker/nginx/conf.d:/etc/nginx/conf.d
+      - ./docker/nginx/ssl:/etc/nginx/ssl
+      - nginx_logs:/var/log/nginx
+    depends_on:
+      - php
+    networks:
+      - mochila_network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  # Redis Service
+  redis:
+    image: redis:7-alpine
+    container_name: mochila_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - mochila_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  # Node.js + Vite Frontend Service
+  frontend:
+    image: node:20-alpine
+    container_name: mochila_frontend
+    restart: unless-stopped
+    working_dir: /app
+    # Si node_modules (volumen aparte) falta o está incompleto respecto al
+    # package-lock, se instala; NODE_OPTIONS evita los cuelgues de npm por la VPN.
+    command: sh -c "npm ls >/dev/null 2>&1 || NODE_OPTIONS='--dns-result-order=ipv4first --no-network-family-autoselection' npm install --no-audit --no-fund; npm run dev"
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_URL_API=/api
+    networks:
+      - mochila_network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:5173"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  # Node.js + Vite Admin Panel Service
+  admin:
+    image: node:20-alpine
+    container_name: mochila_admin
+    restart: unless-stopped
+    working_dir: /app
+    # Si node_modules (volumen aparte) falta o está incompleto respecto al
+    # package-lock, se instala; NODE_OPTIONS evita los cuelgues de npm por la VPN.
+    command: sh -c "npm ls >/dev/null 2>&1 || NODE_OPTIONS='--dns-result-order=ipv4first --no-network-family-autoselection' npm install --no-audit --no-fund; npm run dev"
+    volumes:
+      - ./admin:/app
+      - admin_node_modules:/app/node_modules
+    ports:
+      - "5174:5174"
+    environment:
+      - VITE_URL_API=/api
+    networks:
+      - mochila_network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:5174"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  # Icecast2 - Servidor de streaming de la radio
+  icecast:
+    build:
+      context: ./docker/radio
+      dockerfile: icecast.Dockerfile
+    container_name: mochila_icecast
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - ICECAST_HOSTNAME=${ICECAST_HOSTNAME:-localhost}
+      - ICECAST_SOURCE_PASSWORD=${ICECAST_SOURCE_PASSWORD:-hackme}
+      - ICECAST_ADMIN_PASSWORD=${ICECAST_ADMIN_PASSWORD:-hackme}
+      - RADIO_NAME=${RADIO_NAME:-Radio Mochila}
+      - RADIO_DESCRIPTION=${RADIO_DESCRIPTION:-Música 24/7}
+      - RADIO_GENRE=${RADIO_GENRE:-Variado}
+    networks:
+      - mochila_network
+    healthcheck:
+      # Icecast 2.4 no acepta HEAD (--spider): se hace un GET real.
+      test: ["CMD", "wget", "--quiet", "--tries=1", "-O", "/dev/null", "http://localhost:8000/status-json.xsl"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  # ices2 - Emite a Icecast las pistas que se gestionan desde el panel admin
+  ices:
+    build:
+      context: ./docker/radio
+      dockerfile: ices.Dockerfile
+    container_name: mochila_ices
+    restart: unless-stopped
+    volumes:
+      - ./radio/music:/music
+      - ./radio/control:/control
+    environment:
+      - ICECAST_HOST=icecast
+      - ICECAST_SOURCE_PASSWORD=${ICECAST_SOURCE_PASSWORD:-hackme}
+      - RADIO_NAME=${RADIO_NAME:-Radio Mochila}
+      - RADIO_DESCRIPTION=${RADIO_DESCRIPTION:-Música 24/7}
+      - RADIO_GENRE=${RADIO_GENRE:-Variado}
+    depends_on:
+      - icecast
+    networks:
+      - mochila_network
+
+volumes:
+  mysql_data:
+    driver: local
+  redis_data:
+    driver: local
+  php_logs:
+    driver: local
+  nginx_logs:
+    driver: local
+  frontend_node_modules:
+    driver: local
+  admin_node_modules:
+    driver: local
+
+networks:
+  mochila_network:
+    driver: bridge
