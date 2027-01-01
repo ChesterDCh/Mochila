@@ -3,7 +3,7 @@
 **Mochila** — *…para la familia*. Nuevo lavado de cara de Mochila: sitio web (Vue 3 + Vite), panel de administración, radio y TV en línea, y una app **Android nativa** (Java + framework, sin WebView) con reproductores nativos y explorador de **Mochila Offline**.
 
 - 🌐 Web: <https://chesterdch.github.io/Mochila/> (GitHub Pages, `main` / raíz)
-- 📦 APK Android: [`Mochila-debug.apk`](./Mochila-debug.apk) (v1.0.7, paquete `cu.cubava.mochila`)
+- 📦 APK Android: [`Mochila-debug.apk`](./Mochila-debug.apk) (v1.0.8, paquete `cu.cubava.mochila`)
 - 🏷️ Release en GitHub: [**Mochila 27.1.0**](https://github.com/ChesterDCh/Mochila/releases/tag/27.1.0) con el activo `Mochila-27.1.0.apk` actualizado a **v1.0.7** (`versionCode 8`, paquete `cu.cubava.mochila`); la etiqueta `27.1.0` apunta al commit actual.
 
 ---
@@ -35,7 +35,7 @@ Otras secciones de la web: **Inicio** (feed de publicaciones), **Radio** (Radio 
 
 ## App Android nativa
 
-App nativa en Java + framework de Android (sin WebView, sin Compose ni Gradle), en [`android-manual/`](./android-manual). Se compila con el toolchain local (`aapt2`, `javac`, `d8`, `apksigner`) y el APK resultante es [`Mochila-debug.apk`](./Mochila-debug.apk). Versión actual: **1.0.7** (`versionCode 8`). Desde esta versión el **paquete/aplicación es `cu.cubava.mochila`** (antes `cu.mochila.app`); por el cambio de identidad, Android lo instala como una app nueva y no actualiza la instalación anterior.
+App nativa en Java + framework de Android (sin WebView, sin Compose ni Gradle), en [`android-manual/`](./android-manual). Se compila con el toolchain local (`aapt2`, `javac`, `d8`, `apksigner`) y el APK resultante es [`Mochila-debug.apk`](./Mochila-debug.apk). Versión actual: **1.0.8** (`versionCode 9`). Desde la versión 1.0.7 el **paquete/aplicación es `cu.cubava.mochila`** (antes `cu.mochila.app`); por el cambio de identidad, Android lo instala como una app nueva y no actualiza la instalación anterior.
 
 ### Iconos
 
@@ -55,9 +55,9 @@ App nativa en Java + framework de Android (sin WebView, sin Compose ni Gradle), 
 |-----------------------------------|--------------------------------------------------|
 | ![Menú lateral](screenshots/android-drawer.png) | ![Servicios](screenshots/android-servicios.png) |
 
-| «Nuestras Redes Sociales» en el menú |  |
-|--------------------------------------|--|
-| ![Redes sociales](screenshots/android-redes.png) |  |
+| Campanita de notificaciones (panel tipo tendedera) | «Nuestras Redes Sociales» en el menú |
+|-----------------------------------------------------|---------------------------------------|
+| ![Notificaciones](screenshots/android-notificaciones.png) | ![Redes sociales](screenshots/android-redes.png) |
 
 | Panel de control | Mis descargas (cesta) |
 |------------------|----------------------|
@@ -79,6 +79,7 @@ App nativa en Java + framework de Android (sin WebView, sin Compose ni Gradle), 
 
 - **Pantalla de carga de inicio** al estilo de la app de iPhone: fondo degradado claro (u oscuro según el tema), icono de Mochila sobre una tarjeta oscura redondeada rodeado de **anillos rosa/violeta animados**, nombre «mochila» en negrita, eslogan «…para la familia» con degradado morado→rosa→ámbar, barra de progreso fina indeterminada y texto «Cargando…». Durante la carga se oculta la barra superior para que la pantalla sea completa.
 - **La marca Mochila abre la web**: al tocar el logo/nombre del encabezado del Inicio, la fila de marca del menú lateral o el conjunto del splash se abre <https://mochila.cubava.cu> en el navegador.
+- **Campanita de notificaciones** en la barra superior, **justo a la izquierda del botón de tema**: el botón **solo es visible si existe al menos una notificación** (la app incluye los mismos 6 avisos base que el store de notificaciones de la web; el backend aún no expone endpoint propio). La campanita muestra una insignia roja con la cantidad de no leídas y, al presionarla, **cuelga un panel tipo tendedera** con cabecera («Notificaciones» + píldora de nuevas + «Marcar leídas» + ✕), lista desplazable con icono por tipo (película, serie, música, radio, colección/documento), título, tiempo y punto morado en las no leídas, y pie «Ver todas las notificaciones →» que abre <https://mochila.cubava.cu/#/notificaciones>. Tocar un aviso lo marca leído, cierra el panel y navega a la sección correspondiente (Video, Música, Radio o Documentos); las lecturas se persisten en SharedPreferences (`notif_read`). El panel se cierra con ✕, tocando fuera (scrim) o con el botón Atrás.
 - Pantalla de inicio tipo launcher con **12 accesos en 4 filas**: Radio, TV, Música, Video, Documentos, Mochila Offline, Mis descargas, **EcuRed** (logo a color, abre <https://www.ecured.cu/EcuRed:Enciclopedia_cubana>), **Ludox** (gamepad cian, abre <http://ludox.cubava.cu/>), **Servicios** (abre la pantalla nativa de servicios), **Facebook** (abre <https://www.facebook.com/PalacioCentral2>) y **WhatsApp** (abre el canal <https://whatsapp.com/channel/0029VatUaG0Bqbr08kGUBS2M>). Entre la cuadrícula y el pie se muestra el **logo de Joven Club** (tintado según el tema y clicable a <https://www.jovenclub.cu>). Al fondo, el pie **«Desarrollado por Yesterman Duboys para JovenClub.»**.
 - **Servicios Joven Club** (pantalla nativa sin WebView, con título de barra «Servicios»): tarjetas con categoría, audiencia, título y descripción de los **47 servicios** publicados en <https://www.jovenclub.cu/nuestros-servicios/>; tocar la tarjeta o «Ver servicio ›» abre la ficha del servicio y «Solicitar ›» abre el formulario de solicitud correspondiente. El enlace final abre la página web completa y el botón Atrás vuelve al Inicio.
 - **Inicio de sesión nativo** (sin WebView): el botón de perfil abre la pantalla «Inicia sesión» con correo, contraseña, recuperación de contraseña y registro (enlaces a la web), botón «Entrar» y cuentas demo (modo mock, cualquier contraseña):

@@ -26,6 +26,7 @@ import android.os.Handler;
 import android.os.PowerManager;
 import android.text.Editable;
 import android.text.InputType;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -54,6 +55,7 @@ public class MainActivity extends Activity {
     static class FsNode { String name; boolean dir; String size; ArrayList<FsNode> children=new ArrayList<FsNode>(); FsNode(String n,boolean d,String s){name=n;dir=d;size=s;} }
     static class Service { String cat,audience,title,desc,url,go; Service(String c,String a,String t,String d,String u,String g){cat=c;audience=a;title=t;desc=d;url=u;go=g;} }
     static Service svc(String c,String a,String t,String d,String u,String g){ return new Service(c,a,t,d,u,g); }
+    static class Notif { int id; String kind,title,time; Screen target; Notif(int i,String k,String t,String tm,Screen s){id=i;kind=k;title=t;time=tm;target=s;} }
 
     final List<Station> stations = Arrays.asList(
         new Station("reloj","Radio Reloj","Radio Reloj en Vivo · La Habana, Cuba",RADIO_STREAM),
@@ -124,6 +126,18 @@ public class MainActivity extends Activity {
         svc("En Nuestros Joven Club", "Personas", "Videollamada en la red de Joven Club", "Videollamada de audio o video entre dos o más instalaciones de Joven Club conectadas a la vez.", "https://www.jovenclub.cu/servicio/videollamada-en-la-red-de-joven-club/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Videollamada%20en%20la%20red%20de%20Joven%20Club")
     );
 
+    // Avisos de la campanita: mismos datos base que el store de la web
+    // (el backend aun no expone endpoint de notificaciones). La campanita solo
+    // aparece si esta lista tiene contenido.
+    final List<Notif> notifications = Arrays.asList(
+        new Notif(1, "movie",      "Mochila Studios subió «El Último Horizonte»",            "hace 2 horas", Screen.VIDEO),
+        new Notif(2, "serie",      "Nueva temporada de «Distrito Salvaje» ya disponible",   "hace 1 día",   Screen.VIDEO),
+        new Notif(3, "collection", "Colección destacada: «Somos el mundo»",                  "hace 2 días",  Screen.DOCS),
+        new Notif(4, "music",      "Mar Abierto estrenó el álbum «Constelaciones»",         "hace 4 días",  Screen.MUSIC),
+        new Notif(5, "radio",      "Emisora en vivo: programación renovada cada semana",     "hace 6 días",  Screen.RADIO),
+        new Notif(6, "movie",      "«Hijos del Eclipse» lidera las tendencias de la semana", "hace 1 semana",Screen.VIDEO)
+    );
+
     enum Screen { LAUNCHER, RADIO, TV, MUSIC, VIDEO, DOCS, OFFLINE, BASKET, SERVICES, LOGIN }
     enum ThemeMode { AUTO, LIGHT, DARK }
 
@@ -137,6 +151,11 @@ public class MainActivity extends Activity {
     View divider;
     View topBar;
     ScrollView scrollWrap;
+    FrameLayout bellWrap;
+    TextView bellBadge;
+    View notifScrim;
+    LinearLayout notifPanel;
+    boolean notifOpen = false;
 
     Screen screen = Screen.LAUNCHER;
     ThemeMode themeMode = ThemeMode.AUTO;
@@ -255,7 +274,21 @@ public class MainActivity extends Activity {
         themeBtn = iconBtn(R.drawable.ic_theme_sun); themeBtn.setOnClickListener(v -> toggleTheme());
         ImageButton panelBtn = iconBtn(R.drawable.ic_panel); panelBtn.setContentDescription("Panel de control"); panelBtn.setOnClickListener(v -> openRight());
         ImageButton profileBtn = iconBtn(R.drawable.ic_user); profileBtn.setContentDescription("Perfil"); profileBtn.setOnClickListener(v -> openAccount());
-        top.addView(menuBtn); top.addView(titleView, tLp); top.addView(themeBtn); top.addView(panelBtn); top.addView(profileBtn);
+        // Campanita de notificaciones: solo existe (visible) si hay avisos reales
+        bellWrap = new FrameLayout(this);
+        ImageButton bellBtn = iconBtn(R.drawable.ic_bell); bellBtn.setContentDescription("Notificaciones");
+        bellBtn.setOnClickListener(v -> toggleNotifPanel());
+        bellWrap.addView(bellBtn, new FrameLayout.LayoutParams(dp(44), dp(44)));
+        bellBadge = new TextView(this);
+        bellBadge.setTextSize(9); bellBadge.setTypeface(Typeface.DEFAULT_BOLD); bellBadge.setTextColor(Color.WHITE);
+        bellBadge.setGravity(Gravity.CENTER);
+        GradientDrawable badgeBg = new GradientDrawable(); badgeBg.setShape(GradientDrawable.OVAL); badgeBg.setColor(C("#EF4444"));
+        bellBadge.setBackground(badgeBg);
+        FrameLayout.LayoutParams bbLp = new FrameLayout.LayoutParams(dp(16), dp(16));
+        bbLp.gravity = Gravity.TOP | Gravity.END; bbLp.topMargin = dp(5); bbLp.rightMargin = dp(3);
+        bellWrap.addView(bellBadge, bbLp);
+        bellWrap.setVisibility(View.GONE);
+        top.addView(menuBtn); top.addView(titleView, tLp); top.addView(bellWrap); top.addView(themeBtn); top.addView(panelBtn); top.addView(profileBtn);
         mainCol.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         divider = new View(this); divider.setBackgroundColor(C("#33333D")); mainCol.addView(divider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
 
@@ -281,8 +314,183 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams rLp = new FrameLayout.LayoutParams(dp(300), ViewGroup.LayoutParams.MATCH_PARENT); rLp.gravity = Gravity.END;
         rightDrawer.setVisibility(View.GONE); root.addView(rightDrawer, rLp);
 
+        // Capa de notificaciones (tendedera que cuelga de la campanita)
+        notifScrim = new View(this); notifScrim.setBackgroundColor(Color.parseColor("#66000000"));
+        notifScrim.setVisibility(View.GONE); notifScrim.setOnClickListener(v -> closeNotifPanel());
+        root.addView(notifScrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        notifPanel = new LinearLayout(this); notifPanel.setOrientation(LinearLayout.VERTICAL);
+        notifPanel.setVisibility(View.GONE);
+        FrameLayout.LayoutParams nLp = new FrameLayout.LayoutParams(dp(320), ViewGroup.LayoutParams.WRAP_CONTENT);
+        nLp.gravity = Gravity.TOP | Gravity.END; nLp.topMargin = dp(58); nLp.rightMargin = dp(10);
+        root.addView(notifPanel, nLp);
+
         buildLeftDrawer();
         buildRightDrawer();
+        updateBellBadge();
+    }
+
+    // ---------------- NOTIFICACIONES (CAMPANITA) ----------------
+    Set<String> notifReadSet() {
+        return new HashSet<String>(getSharedPreferences("mochila", MODE_PRIVATE).getStringSet("notif_read", new HashSet<String>()));
+    }
+    void saveNotifRead(Set<String> ids) {
+        getSharedPreferences("mochila", MODE_PRIVATE).edit().putStringSet("notif_read", ids).apply();
+    }
+    boolean isNotifRead(int id) { return notifReadSet().contains(String.valueOf(id)); }
+    int unreadNotifCount() {
+        int n = 0;
+        for (Notif x : notifications) if (!isNotifRead(x.id)) n++;
+        return n;
+    }
+    void markNotifRead(int id) {
+        Set<String> s = notifReadSet(); s.add(String.valueOf(id)); saveNotifRead(s);
+    }
+    void markAllNotifRead() {
+        Set<String> s = new HashSet<String>();
+        for (Notif x : notifications) s.add(String.valueOf(x.id));
+        saveNotifRead(s);
+    }
+    // La campanita solo existe si hay al menos una notificacion; el badge cuenta las no leidas
+    void updateBellBadge() {
+        if (bellWrap == null) return;
+        bellWrap.setVisibility(notifications.isEmpty() ? View.GONE : View.VISIBLE);
+        int n = unreadNotifCount();
+        if (bellBadge != null) {
+            if (n > 0) { bellBadge.setVisibility(View.VISIBLE); bellBadge.setText(n > 9 ? "9+" : String.valueOf(n)); }
+            else bellBadge.setVisibility(View.GONE);
+        }
+    }
+    void toggleNotifPanel() { if (notifOpen) closeNotifPanel(); else openNotifPanel(); }
+    void openNotifPanel() {
+        closeDrawers();
+        notifOpen = true;
+        refreshNotifPanel();
+        notifScrim.setVisibility(View.VISIBLE);
+        notifPanel.setVisibility(View.VISIBLE);
+        notifPanel.bringToFront();
+        notifScrim.bringToFront();
+        notifPanel.bringToFront();
+    }
+    void closeNotifPanel() {
+        notifOpen = false;
+        if (notifPanel != null) notifPanel.setVisibility(View.GONE);
+        if (notifScrim != null) notifScrim.setVisibility(View.GONE);
+    }
+    String[] notifKind(String kind) {
+        // {icono nav, color}
+        if ("serie".equals(kind))      return new String[]{ "tv", "#FBBF24" };
+        if ("music".equals(kind))      return new String[]{ "music", "#22D3EE" };
+        if ("collection".equals(kind)) return new String[]{ "docs", "#60A5FA" };
+        if ("radio".equals(kind))      return new String[]{ "radio", "#FB7185" };
+        if ("document".equals(kind))   return new String[]{ "docs", "#34D399" };
+        return new String[]{ "movie", "#F472B6" };
+    }
+    int notifIconRes(String key) {
+        if ("tv".equals(key)) return R.drawable.nav_tv;
+        if ("music".equals(key)) return R.drawable.nav_musica;
+        if ("radio".equals(key)) return R.drawable.nav_radio;
+        if ("docs".equals(key)) return R.drawable.nav_documentos;
+        return R.drawable.nav_peliculas;
+    }
+    void refreshNotifPanel() {
+        notifPanel.removeAllViews();
+        GradientDrawable card = round(surface(), 20);
+        card.setStroke(Math.max(1, dp(1)), alpha(C("#7C3AED"), dark ? 0.35f : 0.22f));
+        notifPanel.setBackground(card);
+        notifPanel.setElevation(dp(16));
+        notifPanel.setPadding(0, 0, 0, 0);
+
+        // Cabecera
+        LinearLayout head = new LinearLayout(this); head.setOrientation(LinearLayout.HORIZONTAL); head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(dp(14), dp(12), dp(10), dp(10));
+        TextView title = new TextView(this); title.setText("Notificaciones"); title.setTextSize(17); title.setTypeface(Typeface.DEFAULT_BOLD); title.setTextColor(text());
+        head.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        int unread = unreadNotifCount();
+        if (unread > 0) {
+            TextView pill = new TextView(this); pill.setText(unread + (unread == 1 ? " nueva" : " nuevas"));
+            pill.setTextSize(10); pill.setTypeface(Typeface.DEFAULT_BOLD); pill.setTextColor(C(dark ? "#C4B5FD" : "#6D28D9"));
+            GradientDrawable pb = round(alpha(C("#7C3AED"), dark ? 0.28f : 0.12f), 10);
+            pill.setBackground(pb); pill.setPadding(dp(8), dp(3), dp(8), dp(3));
+            LinearLayout.LayoutParams pLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            pLp.rightMargin = dp(8);
+            head.addView(pill, pLp);
+        }
+        TextView mark = new TextView(this); mark.setText("Marcar leídas"); mark.setTextSize(12); mark.setTypeface(Typeface.DEFAULT_BOLD);
+        mark.setTextColor(unread > 0 ? C(dark ? "#C4B5FD" : "#7C3AED") : muted());
+        mark.setPadding(dp(6), dp(6), dp(6), dp(6));
+        mark.setOnClickListener(v -> { markAllNotifRead(); refreshNotifPanel(); updateBellBadge(); });
+        head.addView(mark);
+        TextView close = new TextView(this); close.setText("✕"); close.setTextSize(16); close.setTextColor(muted());
+        close.setPadding(dp(8), dp(6), dp(6), dp(6));
+        close.setOnClickListener(v -> closeNotifPanel());
+        head.addView(close);
+        notifPanel.addView(head);
+
+        View div1 = new View(this); div1.setBackgroundColor(alpha(muted(), 0.25f));
+        notifPanel.addView(div1, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+
+        // Lista con altura maxima dinamica para que la tarjeta nunca rebase la pantalla
+        MaxHeightScrollView sv = new MaxHeightScrollView(this);
+        int maxList = (root != null ? root.getHeight() : dp(700)) - dp(196);
+        if (maxList < dp(150)) maxList = dp(150);
+        sv.setMaxHeight(maxList);
+        sv.setVerticalScrollBarEnabled(false);
+        LinearLayout list = new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(dp(8), dp(8), dp(8), dp(8));
+        for (final Notif n : notifications) {
+            final boolean isUnread = !isNotifRead(n.id);
+            LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(8), dp(9), dp(8), dp(9));
+            if (isUnread) row.setBackground(round(alpha(C("#7C3AED"), dark ? 0.16f : 0.07f), 14));
+            String[] k = notifKind(n.kind);
+            row.addView(iconTile(notifIconRes(k[0]), k[1], 40, 26));
+            LinearLayout col = new LinearLayout(this); col.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f); cLp.leftMargin = dp(10); cLp.rightMargin = dp(6);
+            TextView tt = new TextView(this); tt.setText(n.title); tt.setTextSize(13); tt.setTextColor(text());
+            tt.setTypeface(isUnread ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            tt.setMaxLines(2); tt.setEllipsize(TextUtils.TruncateAt.END);
+            col.addView(tt);
+            LinearLayout meta = new LinearLayout(this); meta.setOrientation(LinearLayout.HORIZONTAL); meta.setGravity(Gravity.CENTER_VERTICAL);
+            if (isUnread) {
+                View dot = new View(this);
+                GradientDrawable dbg = new GradientDrawable(); dbg.setShape(GradientDrawable.OVAL); dbg.setColor(C("#7C3AED"));
+                dot.setBackground(dbg);
+                LinearLayout.LayoutParams dLp = new LinearLayout.LayoutParams(dp(7), dp(7)); dLp.rightMargin = dp(6);
+                meta.addView(dot, dLp);
+            }
+            TextView tm = new TextView(this); tm.setText(n.time); tm.setTextSize(11); tm.setTextColor(muted());
+            meta.addView(tm);
+            col.addView(meta);
+            row.addView(col, cLp);
+            row.setOnClickListener(v -> {
+                markNotifRead(n.id);
+                updateBellBadge();
+                closeNotifPanel();
+                if (n.target != null) { screen = n.target; render(); }
+            });
+            LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rLp.bottomMargin = dp(3);
+            list.addView(row, rLp);
+        }
+        sv.addView(list, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        notifPanel.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        View div2 = new View(this); div2.setBackgroundColor(alpha(muted(), 0.25f));
+        notifPanel.addView(div2, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+        TextView all = new TextView(this); all.setText("Ver todas las notificaciones →"); all.setTextSize(12); all.setTypeface(Typeface.DEFAULT_BOLD);
+        all.setTextColor(C(dark ? "#C4B5FD" : "#7C3AED")); all.setGravity(Gravity.CENTER);
+        all.setPadding(dp(12), dp(13), dp(12), dp(13));
+        all.setOnClickListener(v -> { closeNotifPanel(); openUrl("https://mochila.cubava.cu/#/notificaciones"); });
+        notifPanel.addView(all);
+    }
+    class MaxHeightScrollView extends ScrollView {
+        int maxHeight = Integer.MAX_VALUE;
+        MaxHeightScrollView(Context c) { super(c); }
+        void setMaxHeight(int h) { maxHeight = h; }
+        @Override protected void onMeasure(int w, int h) {
+            h = View.MeasureSpec.makeMeasureSpec(maxHeight, View.MeasureSpec.AT_MOST);
+            super.onMeasure(w, h);
+        }
     }
 
     ImageButton iconBtn(int res){
@@ -397,6 +605,7 @@ public class MainActivity extends Activity {
         return false;
     }
     @Override public void onBackPressed() {
+        if (notifOpen) { closeNotifPanel(); return; }
         if (leftDrawer.getVisibility()==View.VISIBLE || rightDrawer.getVisibility()==View.VISIBLE) { closeDrawers(); return; }
         if (screen == Screen.LOGIN || screen == Screen.SERVICES) { screen = Screen.LAUNCHER; render(); return; }
         super.onBackPressed();
@@ -561,8 +770,8 @@ public class MainActivity extends Activity {
     }
     View space(int h){ View v=new View(this); v.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(h))); return v; }
 
-    void openLeft(){ rightDrawer.setVisibility(View.GONE); leftDrawer.setVisibility(View.VISIBLE); scrim.setVisibility(View.VISIBLE); buildLeftDrawer(); if (servicesMenuOpen || socialMenuOpen) scrollLeftDrawerToBottom(); leftDrawer.bringToFront(); scrim.bringToFront(); leftDrawer.bringToFront(); }
-    void openRight(){ leftDrawer.setVisibility(View.GONE); rightDrawer.setVisibility(View.VISIBLE); scrim.setVisibility(View.VISIBLE); buildRightDrawer(); rightDrawer.bringToFront(); /* scrim under drawer */ scrim.bringToFront(); rightDrawer.bringToFront(); }
+    void openLeft(){ closeNotifPanel(); rightDrawer.setVisibility(View.GONE); leftDrawer.setVisibility(View.VISIBLE); scrim.setVisibility(View.VISIBLE); buildLeftDrawer(); if (servicesMenuOpen || socialMenuOpen) scrollLeftDrawerToBottom(); leftDrawer.bringToFront(); scrim.bringToFront(); leftDrawer.bringToFront(); }
+    void openRight(){ closeNotifPanel(); leftDrawer.setVisibility(View.GONE); rightDrawer.setVisibility(View.VISIBLE); scrim.setVisibility(View.VISIBLE); buildRightDrawer(); rightDrawer.bringToFront(); /* scrim under drawer */ scrim.bringToFront(); rightDrawer.bringToFront(); }
     void closeDrawers(){ leftDrawer.setVisibility(View.GONE); rightDrawer.setVisibility(View.GONE); scrim.setVisibility(View.GONE); }
 
     void showSplash() {
