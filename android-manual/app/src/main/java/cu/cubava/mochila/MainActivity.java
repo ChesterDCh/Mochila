@@ -1,5 +1,6 @@
-package cu.mochila.app;
+package cu.cubava.mochila;
 
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.BroadcastReceiver;
@@ -7,9 +8,15 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.view.animation.LinearInterpolator;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.net.Uri;
@@ -40,6 +47,7 @@ public class MainActivity extends Activity {
     static final String SERVICES_URL = "https://www.jovenclub.cu/nuestros-servicios/";
     static final String FACEBOOK_URL = "https://www.facebook.com/PalacioCentral2";
     static final String WHATSAPP_URL = "https://whatsapp.com/channel/0029VatUaG0Bqbr08kGUBS2M";
+    static final String MOCHILA_WEB_URL = "https://mochila.cubava.cu";
 
     static class Station { String id,name,desc,stream; Station(String i,String n,String d,String s){id=i;name=n;desc=d;stream=s;} }
     static class TvCh { String name,desc,url; TvCh(String n,String d,String u){name=n;desc=d;url=u;} }
@@ -127,6 +135,7 @@ public class MainActivity extends Activity {
     TextView titleView;
     ImageButton themeBtn;
     View divider;
+    View topBar;
     ScrollView scrollWrap;
 
     Screen screen = Screen.LAUNCHER;
@@ -239,6 +248,7 @@ public class MainActivity extends Activity {
         // top bar
         LinearLayout top = new LinearLayout(this); top.setOrientation(LinearLayout.HORIZONTAL); top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(8), dp(10), dp(8), dp(10));
+        topBar = top;
         ImageButton menuBtn = iconBtn(R.drawable.ic_menu); menuBtn.setContentDescription("Menú"); menuBtn.setOnClickListener(v -> openLeft());
         titleView = new TextView(this); titleView.setText("Mochila"); titleView.setTextSize(20); titleView.setTypeface(Typeface.DEFAULT_BOLD);
         LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f); tLp.leftMargin=dp(8);
@@ -407,6 +417,8 @@ public class MainActivity extends Activity {
         TextView sub = new TextView(this); sub.setText("…para la familia"); sub.setTextColor(C("#FDE68A")); sub.setTextSize(13);
         brandCol.addView(brand); brandCol.addView(sub);
         brandRow.addView(brandIcon); brandRow.addView(brandCol);
+        brandRow.setOnClickListener(v -> openUrl(MOCHILA_WEB_URL));
+        brandRow.setContentDescription("Mochila · ir a mochila.cubava.cu");
         ll.addView(brandRow);
         ll.addView(space(14));
         addDrawerHeading(ll, "EXPLORAR");
@@ -418,9 +430,6 @@ public class MainActivity extends Activity {
         addDrawerItem(ll, "Documentos", Screen.DOCS, R.drawable.nav_documentos, "#34d399");
         addDrawerItem(ll, "Mochila Offline", Screen.OFFLINE, R.drawable.nav_offline, "#fb923c");
         addDrawerItem(ll, "Mis descargas", Screen.BASKET, R.drawable.nav_cesta, "#fbbf24");
-        ll.addView(space(10));
-        addDrawerHeading(ll, "CUENTA");
-        addDrawerItem(ll, userEmail == null ? "Iniciar sesión" : "Mi cuenta / Perfil", null, R.drawable.nav_user, "#60a5fa");
         ll.addView(space(10));
         addServicesDropdown(ll);
         ll.addView(space(8));
@@ -559,15 +568,137 @@ public class MainActivity extends Activity {
     void showSplash() {
         showingSplash = true;
         content.removeAllViews();
-        LinearLayout s = new LinearLayout(this); s.setOrientation(LinearLayout.VERTICAL); s.setGravity(Gravity.CENTER);
-        s.setBackgroundColor(C("#7C3AED")); s.setPadding(dp(24), dp(80), dp(24), dp(80));
+        if (topBar != null) topBar.setVisibility(View.GONE);
+        if (divider != null) divider.setVisibility(View.GONE);
+        boolean light = !dark;
+        FrameLayout root = new FrameLayout(this);
+        root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, light
+            ? new int[]{ C("#FFFFFF"), C("#F5F3FF"), C("#E7E1FF") }
+            : new int[]{ C("#14111F"), C("#1B1730"), C("#251D40") }));
+
+        LinearLayout col = new LinearLayout(this); col.setOrientation(LinearLayout.VERTICAL); col.setGravity(Gravity.CENTER);
+        col.setPadding(dp(28), dp(36), dp(28), dp(36));
+
+        // La marca (anillos + icono + nombre) abre la web de Mochila al tocarla
+        LinearLayout brand = new LinearLayout(this); brand.setOrientation(LinearLayout.VERTICAL); brand.setGravity(Gravity.CENTER);
+        brand.setOnClickListener(v -> openUrl(MOCHILA_WEB_URL));
+        brand.setContentDescription("Mochila · ir a mochila.cubava.cu");
+
+        FrameLayout ringsBox = new FrameLayout(this);
+        FrameLayout.LayoutParams rpRings = new FrameLayout.LayoutParams(dp(178), dp(178)); rpRings.gravity = Gravity.CENTER;
+        ringsBox.addView(new SplashRings(this), rpRings);
+        FrameLayout iconBox = new FrameLayout(this);
+        GradientDrawable ibg = new GradientDrawable(); ibg.setCornerRadius(dp(23));
+        ibg.setColor(C("#221B38"));
+        ibg.setStroke(dp(1), alpha(C("#A78BFA"), 0.40f));
+        iconBox.setBackground(ibg);
+        iconBox.setElevation(dp(12));
         ImageView logo = new ImageView(this); logo.setImageResource(R.drawable.logo_mochila); logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        logo.setLayoutParams(new LinearLayout.LayoutParams(dp(120), dp(120)));
-        TextView name = new TextView(this); name.setText("Mochila"); name.setTextSize(36); name.setTypeface(Typeface.DEFAULT_BOLD); name.setTextColor(Color.WHITE); name.setGravity(Gravity.CENTER);
-        TextView tag = new TextView(this); tag.setText("…para la familia"); tag.setTextSize(16); tag.setTextColor(C("#FDE68A")); tag.setGravity(Gravity.CENTER);
-        s.addView(logo); s.addView(space(18)); s.addView(name); s.addView(tag);
-        content.addView(s, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        new Handler().postDelayed(() -> { showingSplash=false; screen=Screen.LAUNCHER; render(); }, 1400);
+        FrameLayout.LayoutParams lpLogo = new FrameLayout.LayoutParams(dp(58), dp(58)); lpLogo.gravity = Gravity.CENTER;
+        iconBox.addView(logo, lpLogo);
+        FrameLayout.LayoutParams lpIcon = new FrameLayout.LayoutParams(dp(98), dp(98)); lpIcon.gravity = Gravity.CENTER;
+        ringsBox.addView(iconBox, lpIcon);
+        brand.addView(ringsBox);
+        brand.addView(space(22));
+
+        TextView name = new TextView(this); name.setText("mochila"); name.setTextSize(40); name.setTypeface(Typeface.DEFAULT_BOLD);
+        name.setTextColor(C(light ? "#16122B" : "#F5F3FF")); name.setGravity(Gravity.CENTER);
+        brand.addView(name);
+
+        final TextView tag = new TextView(this); tag.setText("…para la familia"); tag.setTextSize(17); tag.setTypeface(Typeface.DEFAULT_BOLD);
+        tag.setGravity(Gravity.CENTER); tag.setPadding(0, dp(2), 0, 0); tag.setTextColor(C("#7C3AED"));
+        tag.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        tag.post(() -> {
+            float tw = tag.getPaint().measureText("…para la familia");
+            if (tw <= 0) tw = dp(190);
+            tag.getPaint().setShader(new LinearGradient(0, 0, tw, 0,
+                new int[]{ C("#7C3AED"), C("#DB2777"), C("#F59E0B") }, null, Shader.TileMode.CLAMP));
+            tag.invalidate();
+        });
+        brand.addView(tag);
+
+        col.addView(brand);
+        col.addView(space(36));
+        col.addView(new SplashBar(this), new LinearLayout.LayoutParams(dp(176), dp(6)));
+        TextView loading = new TextView(this); loading.setText("Cargando…"); loading.setTextSize(13);
+        loading.setTextColor(muted()); loading.setGravity(Gravity.CENTER); loading.setLetterSpacing(0.14f);
+        loading.setPadding(0, dp(13), 0, 0);
+        col.addView(loading);
+
+        FrameLayout.LayoutParams colLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        colLp.gravity = Gravity.CENTER;
+        root.addView(col, colLp);
+        content.addView(root, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        new Handler().postDelayed(() -> {
+            showingSplash=false;
+            if (topBar != null) topBar.setVisibility(View.VISIBLE);
+            if (divider != null) divider.setVisibility(View.VISIBLE);
+            screen=Screen.LAUNCHER; render();
+        }, 2100);
+    }
+
+    // Anillos de carga animados (rosa/violeta) que rodean el icono del splash
+    class SplashRings extends View {
+        final Paint arc = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint dotP = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG);
+        ValueAnimator anim; float phase = 0f;
+        SplashRings(Context c) {
+            super(c);
+            arc.setStyle(Paint.Style.STROKE); arc.setStrokeCap(Paint.Cap.ROUND);
+            track.setStyle(Paint.Style.STROKE); track.setColor(alpha(C("#7C3AED"), 0.13f));
+            dotP.setStyle(Paint.Style.FILL);
+            anim = ValueAnimator.ofFloat(0f, 360f);
+            anim.setDuration(2400); anim.setRepeatCount(ValueAnimator.INFINITE); anim.setInterpolator(new LinearInterpolator());
+            anim.addUpdateListener(a -> { phase = (Float) a.getAnimatedValue(); invalidate(); });
+            anim.start();
+        }
+        @Override protected void onDetachedFromWindow() { if (anim != null) anim.cancel(); super.onDetachedFromWindow(); }
+        void dotAt(Canvas canvas, float cx, float cy, float r, float deg, float rad) {
+            double a = Math.toRadians(deg);
+            canvas.drawCircle(cx + (float) (r * Math.cos(a)), cy + (float) (r * Math.sin(a)), rad, dotP);
+        }
+        @Override protected void onDraw(Canvas canvas) {
+            float d = getResources().getDisplayMetrics().density;
+            float cx = getWidth() / 2f, cy = getHeight() / 2f;
+            float sw = 3.2f * d;
+            arc.setStrokeWidth(sw); track.setStrokeWidth(sw);
+            float r = Math.min(getWidth(), getHeight()) / 2f - sw - 2.5f * d;
+            RectF oval = new RectF(cx - r, cy - r, cx + r, cy + r);
+            canvas.drawCircle(cx, cy, r, track);
+            arc.setColor(C("#EC4899"));
+            canvas.drawArc(oval, phase, 105, false, arc);
+            arc.setColor(C("#7C3AED"));
+            float a2 = -phase * 1.25f + 200f;
+            canvas.drawArc(oval, a2, 75, false, arc);
+            dotP.setColor(C("#EC4899")); dotAt(canvas, cx, cy, r, phase, 4.4f * d);
+            dotP.setColor(C("#F472B6")); dotAt(canvas, cx, cy, r, phase + 105, 3.2f * d);
+            dotP.setColor(C("#7C3AED")); dotAt(canvas, cx, cy, r, a2 + 75, 4.4f * d);
+        }
+    }
+
+    // Barra de carga fina e indeterminada del splash
+    class SplashBar extends View {
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        ValueAnimator anim; float phase = 0f;
+        SplashBar(Context c) {
+            super(c);
+            p.setStyle(Paint.Style.FILL);
+            anim = ValueAnimator.ofFloat(0f, 1f);
+            anim.setDuration(1250); anim.setRepeatCount(ValueAnimator.INFINITE); anim.setInterpolator(new LinearInterpolator());
+            anim.addUpdateListener(a -> { phase = (Float) a.getAnimatedValue(); invalidate(); });
+            anim.start();
+        }
+        @Override protected void onDetachedFromWindow() { if (anim != null) anim.cancel(); super.onDetachedFromWindow(); }
+        @Override protected void onDraw(Canvas canvas) {
+            float h = getHeight(), w = getWidth(), rad = h / 2f;
+            p.setColor(alpha(C("#7C3AED"), 0.16f));
+            canvas.drawRoundRect(new RectF(0, 0, w, h), rad, rad, p);
+            float seg = w * 0.36f;
+            float x = phase * (w + seg) - seg;
+            p.setColor(C("#7C3AED"));
+            canvas.drawRoundRect(new RectF(x, 0, x + seg, h), rad, rad, p);
+        }
     }
     void render() {
         applyTheme();
@@ -604,6 +735,8 @@ public class MainActivity extends Activity {
         TextView tag = new TextView(this); tag.setText("…para la familia"); tag.setTextColor(primary()); tag.setTextSize(14); tag.setTypeface(Typeface.DEFAULT_BOLD);
         titleCol.addView(name); titleCol.addView(tag);
         header.addView(appIcon); header.addView(titleCol);
+        header.setOnClickListener(v -> openUrl(MOCHILA_WEB_URL));
+        header.setContentDescription("Mochila · ir a mochila.cubava.cu");
         rootL.addView(header); rootL.addView(space(16));
         GridLayout grid = new GridLayout(this); grid.setColumnCount(3);
         addLauncherIcon(grid, "Radio", Screen.RADIO);

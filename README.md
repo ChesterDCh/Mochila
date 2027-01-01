@@ -3,8 +3,8 @@
 **Mochila** — *…para la familia*. Nuevo lavado de cara de Mochila: sitio web (Vue 3 + Vite), panel de administración, radio y TV en línea, y una app **Android nativa** (Java + framework, sin WebView) con reproductores nativos y explorador de **Mochila Offline**.
 
 - 🌐 Web: <https://chesterdch.github.io/Mochila/> (GitHub Pages, `main` / raíz)
-- 📦 APK Android: [`Mochila-debug.apk`](./Mochila-debug.apk) (v1.0.6)
-- 🏷️ Release en GitHub: [**Mochila 27.1.0**](https://github.com/ChesterDCh/Mochila/releases/tag/27.1.0) — activo `Mochila-27.1.0.apk` (la versión interna del APK sigue siendo 1.0.6 / `versionCode 7`)
+- 📦 APK Android: [`Mochila-debug.apk`](./Mochila-debug.apk) (v1.0.7, paquete `cu.cubava.mochila`)
+- 🏷️ Release en GitHub: [**Mochila 27.1.0**](https://github.com/ChesterDCh/Mochila/releases/tag/27.1.0) con el activo `Mochila-27.1.0.apk` (v1.0.6, paquete `cu.mochila.app`). El código actual del repositorio es **v1.0.7** (`versionCode 8`, paquete `cu.cubava.mochila`); el release correspondiente a esta versión está pendiente de publicar.
 
 ---
 
@@ -35,7 +35,7 @@ Otras secciones de la web: **Inicio** (feed de publicaciones), **Radio** (Radio 
 
 ## App Android nativa
 
-App nativa en Java + framework de Android (sin WebView, sin Compose ni Gradle), en [`android-manual/`](./android-manual). Se compila con el toolchain local (`aapt2`, `javac`, `d8`, `apksigner`) y el APK resultante es [`Mochila-debug.apk`](./Mochila-debug.apk). Versión actual: **1.0.6** (`versionCode 7`).
+App nativa en Java + framework de Android (sin WebView, sin Compose ni Gradle), en [`android-manual/`](./android-manual). Se compila con el toolchain local (`aapt2`, `javac`, `d8`, `apksigner`) y el APK resultante es [`Mochila-debug.apk`](./Mochila-debug.apk). Versión actual: **1.0.7** (`versionCode 8`). Desde esta versión el **paquete/aplicación es `cu.cubava.mochila`** (antes `cu.mochila.app`); por el cambio de identidad, Android lo instala como una app nueva y no actualiza la instalación anterior.
 
 ### Iconos
 
@@ -47,13 +47,17 @@ App nativa en Java + framework de Android (sin WebView, sin Compose ni Gradle), 
 - **EcuRed y Súmate**: el logo de EcuRed (`ecured-logo.png`) y el icono de Súmate (`sumate.png`) de `Proyecto Mochila/Mochila Online/` se copian a `android-manual/app/src/main/res/drawable-nodpi/` como `ecured_logo.png` y `sumate.png` (y se replican en `android/app/src/main/res/drawable-nodpi/`).
 - **EcuRed renovado, Ludox, Servicios y redes sociales**: el logo a color de EcuRed (`200px_Logotipo.png` → `ecured_logo.png`, sin tintar), el gamepad de Ludox (`a-jugar.png`), el glifo de Servicios (`servicios.png`), el icono circular de Facebook (`Facebook.png` → `facebook.png`) y el glifo de WhatsApp (`Whatsapp Icono.avif` convertido a `whatsapp_glyph.png`, con fondo transparente y el teléfono listo para tintar sobre el círculo verde) viven en `drawable-nodpi/`; el logo de Joven Club (`logo-JC.svg` → `logo_jc.xml`, vector tintable) está en `drawable/`. Todos los recursos se replican en `android/app/src/main/res/`.
 
-| Inicio de la app (claro) | Menú lateral con los dos desplegables |
-|--------------------------|----------------------------------------|
-| ![Inicio app](screenshots/android-launcher.png) | ![Menú lateral](screenshots/android-drawer.png) |
+| Pantalla de carga (estilo app de iPhone) | Inicio de la app (claro) |
+|------------------------------------------|--------------------------|
+| ![Cargando Mochila](screenshots/android-splash.png) | ![Inicio app](screenshots/android-launcher.png) |
 
-| Servicios Joven Club (47 servicios en tarjetas) | «Nuestras Redes Sociales» en el menú |
-|--------------------------------------------------|---------------------------------------|
-| ![Servicios](screenshots/android-servicios.png) | ![Redes sociales](screenshots/android-redes.png) |
+| Menú lateral (sin sección Cuenta) | Servicios Joven Club (47 servicios en tarjetas) |
+|-----------------------------------|--------------------------------------------------|
+| ![Menú lateral](screenshots/android-drawer.png) | ![Servicios](screenshots/android-servicios.png) |
+
+| «Nuestras Redes Sociales» en el menú |  |
+|--------------------------------------|--|
+| ![Redes sociales](screenshots/android-redes.png) |  |
 
 | Panel de control | Mis descargas (cesta) |
 |------------------|----------------------|
@@ -73,6 +77,8 @@ App nativa en Java + framework de Android (sin WebView, sin Compose ni Gradle), 
 
 ### Funciones nativas
 
+- **Pantalla de carga de inicio** al estilo de la app de iPhone: fondo degradado claro (u oscuro según el tema), icono de Mochila sobre una tarjeta oscura redondeada rodeado de **anillos rosa/violeta animados**, nombre «mochila» en negrita, eslogan «…para la familia» con degradado morado→rosa→ámbar, barra de progreso fina indeterminada y texto «Cargando…». Durante la carga se oculta la barra superior para que la pantalla sea completa.
+- **La marca Mochila abre la web**: al tocar el logo/nombre del encabezado del Inicio, la fila de marca del menú lateral o el conjunto del splash se abre <https://mochila.cubava.cu> en el navegador.
 - Pantalla de inicio tipo launcher con **12 accesos en 4 filas**: Radio, TV, Música, Video, Documentos, Mochila Offline, Mis descargas, **EcuRed** (logo a color, abre <https://www.ecured.cu/EcuRed:Enciclopedia_cubana>), **Ludox** (gamepad cian, abre <http://ludox.cubava.cu/>), **Servicios** (abre la pantalla nativa de servicios), **Facebook** (abre <https://www.facebook.com/PalacioCentral2>) y **WhatsApp** (abre el canal <https://whatsapp.com/channel/0029VatUaG0Bqbr08kGUBS2M>). Entre la cuadrícula y el pie se muestra el **logo de Joven Club** (tintado según el tema y clicable a <https://www.jovenclub.cu>). Al fondo, el pie **«Desarrollado por Yesterman Duboys para JovenClub.»**.
 - **Servicios Joven Club** (pantalla nativa sin WebView, con título de barra «Servicios»): tarjetas con categoría, audiencia, título y descripción de los **47 servicios** publicados en <https://www.jovenclub.cu/nuestros-servicios/>; tocar la tarjeta o «Ver servicio ›» abre la ficha del servicio y «Solicitar ›» abre el formulario de solicitud correspondiente. El enlace final abre la página web completa y el botón Atrás vuelve al Inicio.
 - **Inicio de sesión nativo** (sin WebView): el botón de perfil abre la pantalla «Inicia sesión» con correo, contraseña, recuperación de contraseña y registro (enlaces a la web), botón «Entrar» y cuentas demo (modo mock, cualquier contraseña):
@@ -84,7 +90,8 @@ App nativa en Java + framework de Android (sin WebView, sin Compose ni Gradle), 
   - El **Trabajador JovenClub** ve dentro de las subcarpetas el botón **«Añadir Nueva Carpeta o Archivo»** con el icono de Súmate (crea carpetas y archivos en la carpeta actual) y puede **Eliminar** contenido no raíz.
   - El **Usuario Cliente** solo ve **Descargar** en los archivos (las descargas aparecen en «Mis descargas»); no puede añadir ni eliminar.
   - Los invitados sin sesión tienen solo lectura.
-- Menú lateral con secciones **Explorar** y **Cuenta**, con el elemento activo resaltado; el acceso a la cuenta cambia entre «Iniciar sesión» y «Mi cuenta / Perfil» según haya sesión. El contenido del menú vive dentro de un **ScrollView** para que nada se corte en pantallas pequeñas y, debajo de Cuenta, incluye dos **listas desplegables** con sus iconos: **Servicios Joven Club** (EcuRed, Ludox y Servicios) y **Nuestras Redes Sociales** (Facebook, WhatsApp y Joven Club). Los enlaces externos cierran el menú antes de abrir el navegador o la app correspondiente, y al desplegar una lista el menú se desplaza solo para mostrar sus elementos.
+- Menú lateral con la sección **Explorar** y el elemento activo resaltado. El contenido del menú vive dentro de un **ScrollView** para que nada se corte en pantallas pequeñas e incluye dos **listas desplegables** con sus iconos: **Servicios Joven Club** (EcuRed, Ludox y Servicios) y **Nuestras Redes Sociales** (Facebook, WhatsApp y Joven Club). Los enlaces externos cierran el menú antes de abrir el navegador o la app correspondiente, y al desplegar una lista el menú se desplaza solo para mostrar sus elementos.
+- **La sección Cuenta se quitó del menú lateral izquierdo** (antes decía «Iniciar sesión»/«Mi cuenta / Perfil»): el acceso de cuenta permanece en el **panel de control derecho** (botón de filtros de la barra superior) y en el **icono de perfil** de la barra superior; ahí se muestra el usuario, «Mi cuenta / Perfil», «Mis descargas» y «Cerrar sesión».
 - Panel de control con cabecera del usuario identificado (nombre, correo y rol), «Mi cuenta / Perfil», «Mis descargas» y «Cerrar sesión». Ya no incluye la sección Apariencia (modo claro/oscuro): el tema se cambia únicamente con el **botón de sol y luna** de la barra superior.
 - Botón de tema **luna/sol** en la barra superior (único control de tema).
 - Gestos: deslizar de **izquierda a derecha** abre el menú lateral y de **derecha a izquierda** el panel de control; deslizar de nuevo en el mismo sentido o tocar fuera los cierra. El botón Atrás también cierra los paneles o vuelve del login y de Servicios al inicio.

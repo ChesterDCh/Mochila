@@ -1,4 +1,4 @@
-package cu.mochila.app
+package cu.cubava.mochila
 
 import android.content.BroadcastReceiver
 import android.content.Context

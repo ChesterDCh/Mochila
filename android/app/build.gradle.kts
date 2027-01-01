@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "cu.mochila.app"
+    namespace = "cu.cubava.mochila"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "cu.mochila.app"
+        applicationId = "cu.cubava.mochila"
         minSdk = 26
         targetSdk = 34
         versionCode = 1
