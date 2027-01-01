@@ -19,7 +19,7 @@ export const useRadioStore = defineStore('radio', () => {
   const loading = ref(false)
   const volume = ref(0.8)
   const error = ref('')
-  // La emisora por defecto es un stream Icecast (mp3/aac) de Radio Reloj;
+  // La emisora por defecto es un stream Icecast (mp3/aac) de Radio Mochila;
   // se asume soporte moderno (los navegadores actuales reproducen mp3/aac).
   const supported = true
   const active = ref(false) // se pulsó "Escuchar": muestra el popup fuera de /radio

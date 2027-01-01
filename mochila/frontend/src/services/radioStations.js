@@ -1,6 +1,20 @@
 // Estaciones de radio (feed https://teveo.cu/live/audio).
-// Radio Reloj se fija como primera (stream indicado por el proyecto).
-// Las demás se cargan en vivo desde teveo; esta lista sirve de respaldo.
+// Radio Mochila se fija como principal (por defecto); el resto se carga
+// en vivo desde teveo; esta lista sirve de respaldo.
+
+// Id de la emisora por defecto (la principal).
+export const DEFAULT_STATION_ID = 'mochila'
+
+// Radio Mochila: emisión tomada de http://mochilaradio.cubava.cu/emisora
+// (o del fichero-red-emisora del proyecto local).
+export const RADIO_MOCHILA = {
+  id: 'mochila',
+  name: 'Radio Mochila',
+  description: 'Radio Mochila en Vivo · Música 24/7',
+  stream: 'http://mochilaradio.cubava.cu/radio.ogg',
+  cover: '',
+  page: 'http://mochilaradio.cubava.cu/emisora',
+}
 
 export const RADIO_RELOJ = {
   id: 'reloj',
@@ -12,6 +26,7 @@ export const RADIO_RELOJ = {
 }
 
 export const FALLBACK_STATIONS = [
+  RADIO_MOCHILA,
   RADIO_RELOJ,
   { id: 'PvBecxj34Tqvhkjr', name: 'Aguada Radio', description: 'La emisora Aguada Radio, desde Cienfuegos.', page: 'https://teveo.cu/live/audio/PvBecxj34Tqvhkjr' },
   { id: 'kvYnzPvpsxnMbUH7', name: 'Emisora Radio Coral', description: 'Desde la Sierra Maestra, municipio Guamá.', page: 'https://teveo.cu/live/audio/kvYnzPvpsxnMbUH7' },
@@ -87,6 +102,14 @@ export function parseStationsFromHtml(html) {
   return out
 }
 
+// Orden de la lista de emisoras: la principal (por defecto) primero,
+// el resto alfabético por nombre.
+export function compareStations(a, b) {
+  if (a.id === DEFAULT_STATION_ID) return -1
+  if (b.id === DEFAULT_STATION_ID) return 1
+  return a.name.localeCompare(b.name, 'es')
+}
+
 export async function loadStations() {
   const byId = new Map(FALLBACK_STATIONS.map((s) => [s.id, s]))
   try {
@@ -101,6 +124,6 @@ export async function loadStations() {
   } catch {
     /* respaldo local */
   }
-  // Orden alfabético por nombre
-  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, 'es'))
+  // Orden: la por defecto (Radio Mochila) primero, el resto alfabético
+  return [...byId.values()].sort(compareStations)
 }

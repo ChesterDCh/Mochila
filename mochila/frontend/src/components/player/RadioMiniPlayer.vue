@@ -16,7 +16,7 @@
     <router-link to="/radio" class="rm-info">
       <span class="rm-station">
         <span class="rm-dot" :class="{ on: radio.status.online }" />
-        {{ radio.status.name || 'Radio Reloj' }}
+        {{ radio.status.name || 'Radio Mochila' }}
       </span>
       <span class="rm-subtitle">{{ subtitle }}</span>
     </router-link>

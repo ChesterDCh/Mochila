@@ -131,11 +131,11 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { FALLBACK_STATIONS, loadStations } from '@/services/radioStations'
+import { DEFAULT_STATION_ID, FALLBACK_STATIONS, compareStations, loadStations } from '@/services/radioStations'
 
-const sortedFallback = [...FALLBACK_STATIONS].sort((a, b) => a.name.localeCompare(b.name, 'es'))
+const sortedFallback = [...FALLBACK_STATIONS].sort(compareStations)
 const stations = ref(sortedFallback)
-const startIndex = Math.max(0, sortedFallback.findIndex((s) => s.id === 'reloj'))
+const startIndex = Math.max(0, sortedFallback.findIndex((s) => s.id === DEFAULT_STATION_ID))
 const currentIndex = ref(startIndex)
 const current = ref(sortedFallback[startIndex])
 const playing = ref(false)
@@ -173,6 +173,11 @@ const filteredStations = computed(() => {
     ? stations.value.filter((s) => s.name.toLowerCase().includes(q) || (s.description || '').toLowerCase().includes(q))
     : stations.value
   return [...list].sort((a, b) => {
+    // La emisora por defecto (Radio Mochila) va primero; el resto:
+    // favoritos primero, luego alfabético.
+    const ad = a.id === DEFAULT_STATION_ID ? 0 : 1
+    const bd = b.id === DEFAULT_STATION_ID ? 0 : 1
+    if (ad !== bd) return ad - bd
     const af = isFavorite(a.id) ? 0 : 1
     const bf = isFavorite(b.id) ? 0 : 1
     if (af !== bf) return af - bf
@@ -256,7 +261,7 @@ onMounted(async () => {
   const list = await loadStations()
   if (list.length) {
     stations.value = list
-    // mantener Radio Reloj seleccionada
+    // mantener Radio Mochila seleccionada
     const idx = list.findIndex((s) => s.id === current.value.id)
     currentIndex.value = idx >= 0 ? idx : 0
     current.value = list[currentIndex.value]

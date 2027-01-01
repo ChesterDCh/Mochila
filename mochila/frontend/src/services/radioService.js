@@ -1,13 +1,13 @@
-// Emisora en vivo. Por defecto apunta a Radio Reloj (Icecast de teveo.cu);
+// Emisora en vivo. Por defecto apunta a Radio Mochila (Icecast de mochilaradio.cubava.cu);
 // se puede sobreescribir con VITE_RADIO_URL (stream directo) y VITE_RADIO_STATUS_URL.
-const STREAM_URL = import.meta.env.VITE_RADIO_URL || 'https://icecast.teveo.cu/b3jbfThq'
+const STREAM_URL = import.meta.env.VITE_RADIO_URL || 'http://mochilaradio.cubava.cu/radio.ogg'
 const STATUS_URL = import.meta.env.VITE_RADIO_STATUS_URL || ''
 
 const DEFAULT_STATUS = {
   online: true,
-  name: 'Radio Reloj',
-  title: 'Radio Reloj en Vivo',
-  artist: 'La Habana, Cuba',
+  name: 'Radio Mochila',
+  title: 'Radio Mochila en Vivo',
+  artist: 'Cuba',
   listeners: 0,
 }
 
