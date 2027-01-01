@@ -3,7 +3,7 @@
 **Mochila** — *…para la familia*. Nuevo lavado de cara de Mochila: sitio web (Vue 3 + Vite), panel de administración, radio y TV en línea, y una app **Android nativa** (Java + framework, sin WebView) con reproductores nativos y explorador de **Mochila Offline**.
 
 - 🌐 Web: <https://chesterdch.github.io/Mochila/> (GitHub Pages, `main` / raíz)
-- 📦 APK Android: [`Mochila-debug.apk`](./Mochila-debug.apk) (v1.0.4)
+- 📦 APK Android: [`Mochila-debug.apk`](./Mochila-debug.apk) (v1.0.5)
 
 ---
 
@@ -34,7 +34,7 @@ Otras secciones de la web: **Inicio** (feed de publicaciones), **Radio** (Radio 
 
 ## App Android nativa
 
-App nativa en Java + framework de Android (sin WebView, sin Compose ni Gradle), en [`android-manual/`](./android-manual). Se compila con el toolchain local (`aapt2`, `javac`, `d8`, `apksigner`) y el APK resultante es [`Mochila-debug.apk`](./Mochila-debug.apk). Versión actual: **1.0.4**.
+App nativa en Java + framework de Android (sin WebView, sin Compose ni Gradle), en [`android-manual/`](./android-manual). Se compila con el toolchain local (`aapt2`, `javac`, `d8`, `apksigner`) y el APK resultante es [`Mochila-debug.apk`](./Mochila-debug.apk). Versión actual: **1.0.5**.
 
 ### Iconos
 
@@ -43,6 +43,7 @@ App nativa en Java + framework de Android (sin WebView, sin Compose ni Gradle), 
 - **Menú lateral e inicio**: insignias circulares vectoriales con el glifo oscuro, igual que el menú lateral de la web: Inicio (morado), Radio (rojo), Televisión (azul), Música (cian), Películas y Series (rosa), Documentos (verde), Mochila Offline (naranja), Mis descargas (amarillo) y Mi cuenta (azul). Los iconos de **Radio, TV y Música** de la pantalla de inicio usan estos mismos glifos; **la cesta** es un dibujo vectorial propio y minimalista (cesta con asa, borde y dos trazos interiores) acorde al resto.
 - **Barra superior**: iconos de trazo morado como la web (menú, sol/luna, panel de control y perfil). El **botón de tema** muestra la **luna** en modo claro (cambia a oscuro) y el **sol** en modo oscuro (cambia a claro), igual que la cabecera web.
 - **Fuente de los glifos**: los SVG del menú lateral de la web (`mochila/frontend/src/assets/icons/nav-*.svg`), el `BasketIcon.vue` y los glifos de `GlyphIcon.vue` (`sun`, `moon`, `tv`, `offline`, `user`, `menu`), portados a `VectorDrawable` en `android-manual/app/src/main/res/drawable/` (`nav_*.xml`, `ic_*.xml`) y replicados en `android/app/src/main/res/drawable/`.
+- **EcuRed y Súmate**: el logo de EcuRed (`ecured-logo.png`) y el icono de Súmate (`sumate.png`) de `Proyecto Mochila/Mochila Online/` se copian a `android-manual/app/src/main/res/drawable-nodpi/` como `ecured_logo.png` y `sumate.png` (y se replican en `android/app/src/main/res/drawable-nodpi/`).
 
 | Inicio de la app (claro) | Menú lateral (oscuro) |
 |--------------------------|-----------------------|
@@ -56,21 +57,31 @@ App nativa en Java + framework de Android (sin WebView, sin Compose ni Gradle), 
 |------------------------|--------------|
 | ![Offline app](screenshots/android-offline.png) | ![Radio app](screenshots/android-radio.png) |
 
-| Inicio de sesión nativo |
-|-------------------------|
-| ![Inicio de sesión](screenshots/android-login.png) |
+| Inicio de sesión nativo | Mochila Offline: trabajador (añadir) |
+|-------------------------|---------------------------------------|
+| ![Inicio de sesión](screenshots/android-login.png) | ![Offline trabajador](screenshots/android-offline-add.png) |
+
+| Mochila Offline: cliente (solo visualizar y descargar) |
+|---------------------------------------------------------|
+| ![Offline cliente](screenshots/android-offline-cliente.png) |
 
 ### Funciones nativas
 
-- Pantalla de inicio tipo launcher con accesos a Radio, TV, Música, Video, Documentos, Mochila Offline y Mis descargas, con el pie **«Desarrollado por Yesterman Duboys para JovenClub.»** al fondo.
-- **Inicio de sesión nativo** (sin WebView): el botón de perfil abre la pantalla «Inicia sesión» con correo, contraseña, recuperación de contraseña y registro (enlaces a la web), botón «Entrar» y cuentas demo (`studios@mochila.app` — Mochila Studios y `jordan@mochila.app` — Jordan Vega; modo mock, cualquier contraseña). La sesión se guarda en el dispositivo y se puede cerrar desde «Mi cuenta» o el panel de control.
+- Pantalla de inicio tipo launcher con accesos a Radio, TV, Música, Video, Documentos, Mochila Offline y Mis descargas, más el botón **EcuRed** (icono `ecured-logo.png` al lado de Mis descargas) que abre <https://www.ecured.cu/EcuRed:Enciclopedia_cubana>. Al fondo, el pie **«Desarrollado por Yesterman Duboys para JovenClub.»**.
+- **Inicio de sesión nativo** (sin WebView): el botón de perfil abre la pantalla «Inicia sesión» con correo, contraseña, recuperación de contraseña y registro (enlaces a la web), botón «Entrar» y cuentas demo (modo mock, cualquier contraseña):
+  - `correotrabajador@jovenclub.cu` — **Trabajador JovenClub**: puede añadir, modificar y subir contenido a Mochila Offline.
+  - `usuariocliente@cubava.cu` — **Usuario Cliente**: solo puede visualizar y descargar contenido.
+  La sesión se guarda en el dispositivo y se puede cerrar desde «Mi cuenta» o el panel de control.
 - Reproductores nativos: `MediaPlayer` para radio/música y `VideoView` para video.
-- **Mochila Offline** nativo con el árbol de 8 carpetas raíz (inmutables), navegación con migas de pan y eliminación de contenido descargado.
+- **Mochila Offline** nativo con el árbol de 8 carpetas raíz (inmutables), navegación con migas de pan y permisos por cuenta:
+  - El **Trabajador JovenClub** ve dentro de las subcarpetas el botón **«Añadir Nueva Carpeta o Archivo»** con el icono de Súmate (crea carpetas y archivos en la carpeta actual) y puede **Eliminar** contenido no raíz.
+  - El **Usuario Cliente** solo ve **Descargar** en los archivos (las descargas aparecen en «Mis descargas»); no puede añadir ni eliminar.
+  - Los invitados sin sesión tienen solo lectura.
 - Menú lateral con secciones **Explorar** y **Cuenta**, con el elemento activo resaltado; el acceso a la cuenta cambia entre «Iniciar sesión» y «Mi cuenta / Perfil» según haya sesión.
-- Panel de control con cabecera del usuario identificado (nombre y correo), Perfil, Mis descargas, Apariencia (Automático por batería/ahorro, Claro y Oscuro, con iconos de batería, sol y luna) y «Cerrar sesión».
-- Botón de tema **luna/sol** en la barra superior, como en la web.
+- Panel de control con cabecera del usuario identificado (nombre, correo y rol), «Mi cuenta / Perfil», «Mis descargas» y «Cerrar sesión». Ya no incluye la sección Apariencia (modo claro/oscuro): el tema se cambia únicamente con el **botón de sol y luna** de la barra superior.
+- Botón de tema **luna/sol** en la barra superior (único control de tema).
 - Gestos: deslizar de **izquierda a derecha** abre el menú lateral y de **derecha a izquierda** el panel de control; deslizar de nuevo en el mismo sentido o tocar fuera los cierra. El botón Atrás también cierra los paneles o vuelve del login al inicio.
-- Tema automático (claro/oscuro) según la batería y el ahorro de energía; solo se redibuja la pantalla cuando el tema cambia realmente.
+- Tema automático (claro/oscuro) según la batería y el ahorro de energía como estado inicial; solo se redibuja la pantalla cuando el tema cambia realmente.
 - TV: abre el canal en vivo de Teveo.
 
 ### Instalar la APK por ADB
