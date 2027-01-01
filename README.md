@@ -3,7 +3,7 @@
 **Mochila** — *…para la familia*. Nuevo lavado de cara de Mochila: sitio web (Vue 3 + Vite), panel de administración, radio y TV en línea, y una app **Android nativa** (Java + framework, sin WebView) con reproductores nativos y explorador de **Mochila Offline**.
 
 - 🌐 Web: <https://chesterdch.github.io/Mochila/> (GitHub Pages, `main` / raíz)
-- 📦 APK Android: [`Mochila-debug.apk`](./Mochila-debug.apk) (v1.0.5)
+- 📦 APK Android: [`Mochila-debug.apk`](./Mochila-debug.apk) (v1.0.6)
 
 ---
 
@@ -34,7 +34,7 @@ Otras secciones de la web: **Inicio** (feed de publicaciones), **Radio** (Radio 
 
 ## App Android nativa
 
-App nativa en Java + framework de Android (sin WebView, sin Compose ni Gradle), en [`android-manual/`](./android-manual). Se compila con el toolchain local (`aapt2`, `javac`, `d8`, `apksigner`) y el APK resultante es [`Mochila-debug.apk`](./Mochila-debug.apk). Versión actual: **1.0.5**.
+App nativa en Java + framework de Android (sin WebView, sin Compose ni Gradle), en [`android-manual/`](./android-manual). Se compila con el toolchain local (`aapt2`, `javac`, `d8`, `apksigner`) y el APK resultante es [`Mochila-debug.apk`](./Mochila-debug.apk). Versión actual: **1.0.6** (`versionCode 7`).
 
 ### Iconos
 
@@ -44,10 +44,15 @@ App nativa en Java + framework de Android (sin WebView, sin Compose ni Gradle), 
 - **Barra superior**: iconos de trazo morado como la web (menú, sol/luna, panel de control y perfil). El **botón de tema** muestra la **luna** en modo claro (cambia a oscuro) y el **sol** en modo oscuro (cambia a claro), igual que la cabecera web.
 - **Fuente de los glifos**: los SVG del menú lateral de la web (`mochila/frontend/src/assets/icons/nav-*.svg`), el `BasketIcon.vue` y los glifos de `GlyphIcon.vue` (`sun`, `moon`, `tv`, `offline`, `user`, `menu`), portados a `VectorDrawable` en `android-manual/app/src/main/res/drawable/` (`nav_*.xml`, `ic_*.xml`) y replicados en `android/app/src/main/res/drawable/`.
 - **EcuRed y Súmate**: el logo de EcuRed (`ecured-logo.png`) y el icono de Súmate (`sumate.png`) de `Proyecto Mochila/Mochila Online/` se copian a `android-manual/app/src/main/res/drawable-nodpi/` como `ecured_logo.png` y `sumate.png` (y se replican en `android/app/src/main/res/drawable-nodpi/`).
+- **EcuRed renovado, Ludox, Servicios y redes sociales**: el logo a color de EcuRed (`200px_Logotipo.png` → `ecured_logo.png`, sin tintar), el gamepad de Ludox (`a-jugar.png`), el glifo de Servicios (`servicios.png`), el icono circular de Facebook (`Facebook.png` → `facebook.png`) y el glifo de WhatsApp (`Whatsapp Icono.avif` convertido a `whatsapp_glyph.png`, con fondo transparente y el teléfono listo para tintar sobre el círculo verde) viven en `drawable-nodpi/`; el logo de Joven Club (`logo-JC.svg` → `logo_jc.xml`, vector tintable) está en `drawable/`. Todos los recursos se replican en `android/app/src/main/res/`.
 
-| Inicio de la app (claro) | Menú lateral (oscuro) |
-|--------------------------|-----------------------|
+| Inicio de la app (claro) | Menú lateral con los dos desplegables |
+|--------------------------|----------------------------------------|
 | ![Inicio app](screenshots/android-launcher.png) | ![Menú lateral](screenshots/android-drawer.png) |
+
+| Servicios Joven Club (47 servicios en tarjetas) | «Nuestras Redes Sociales» en el menú |
+|--------------------------------------------------|---------------------------------------|
+| ![Servicios](screenshots/android-servicios.png) | ![Redes sociales](screenshots/android-redes.png) |
 
 | Panel de control | Mis descargas (cesta) |
 |------------------|----------------------|
@@ -67,7 +72,8 @@ App nativa en Java + framework de Android (sin WebView, sin Compose ni Gradle), 
 
 ### Funciones nativas
 
-- Pantalla de inicio tipo launcher con accesos a Radio, TV, Música, Video, Documentos, Mochila Offline y Mis descargas, más el botón **EcuRed** (icono `ecured-logo.png` al lado de Mis descargas) que abre <https://www.ecured.cu/EcuRed:Enciclopedia_cubana>. Al fondo, el pie **«Desarrollado por Yesterman Duboys para JovenClub.»**.
+- Pantalla de inicio tipo launcher con **12 accesos en 4 filas**: Radio, TV, Música, Video, Documentos, Mochila Offline, Mis descargas, **EcuRed** (logo a color, abre <https://www.ecured.cu/EcuRed:Enciclopedia_cubana>), **Ludox** (gamepad cian, abre <http://ludox.cubava.cu/>), **Servicios** (abre la pantalla nativa de servicios), **Facebook** (abre <https://www.facebook.com/PalacioCentral2>) y **WhatsApp** (abre el canal <https://whatsapp.com/channel/0029VatUaG0Bqbr08kGUBS2M>). Entre la cuadrícula y el pie se muestra el **logo de Joven Club** (tintado según el tema y clicable a <https://www.jovenclub.cu>). Al fondo, el pie **«Desarrollado por Yesterman Duboys para JovenClub.»**.
+- **Servicios Joven Club** (pantalla nativa sin WebView, con título de barra «Servicios»): tarjetas con categoría, audiencia, título y descripción de los **47 servicios** publicados en <https://www.jovenclub.cu/nuestros-servicios/>; tocar la tarjeta o «Ver servicio ›» abre la ficha del servicio y «Solicitar ›» abre el formulario de solicitud correspondiente. El enlace final abre la página web completa y el botón Atrás vuelve al Inicio.
 - **Inicio de sesión nativo** (sin WebView): el botón de perfil abre la pantalla «Inicia sesión» con correo, contraseña, recuperación de contraseña y registro (enlaces a la web), botón «Entrar» y cuentas demo (modo mock, cualquier contraseña):
   - `correotrabajador@jovenclub.cu` — **Trabajador JovenClub**: puede añadir, modificar y subir contenido a Mochila Offline.
   - `usuariocliente@cubava.cu` — **Usuario Cliente**: solo puede visualizar y descargar contenido.
@@ -77,10 +83,10 @@ App nativa en Java + framework de Android (sin WebView, sin Compose ni Gradle), 
   - El **Trabajador JovenClub** ve dentro de las subcarpetas el botón **«Añadir Nueva Carpeta o Archivo»** con el icono de Súmate (crea carpetas y archivos en la carpeta actual) y puede **Eliminar** contenido no raíz.
   - El **Usuario Cliente** solo ve **Descargar** en los archivos (las descargas aparecen en «Mis descargas»); no puede añadir ni eliminar.
   - Los invitados sin sesión tienen solo lectura.
-- Menú lateral con secciones **Explorar** y **Cuenta**, con el elemento activo resaltado; el acceso a la cuenta cambia entre «Iniciar sesión» y «Mi cuenta / Perfil» según haya sesión.
+- Menú lateral con secciones **Explorar** y **Cuenta**, con el elemento activo resaltado; el acceso a la cuenta cambia entre «Iniciar sesión» y «Mi cuenta / Perfil» según haya sesión. El contenido del menú vive dentro de un **ScrollView** para que nada se corte en pantallas pequeñas y, debajo de Cuenta, incluye dos **listas desplegables** con sus iconos: **Servicios Joven Club** (EcuRed, Ludox y Servicios) y **Nuestras Redes Sociales** (Facebook, WhatsApp y Joven Club). Los enlaces externos cierran el menú antes de abrir el navegador o la app correspondiente, y al desplegar una lista el menú se desplaza solo para mostrar sus elementos.
 - Panel de control con cabecera del usuario identificado (nombre, correo y rol), «Mi cuenta / Perfil», «Mis descargas» y «Cerrar sesión». Ya no incluye la sección Apariencia (modo claro/oscuro): el tema se cambia únicamente con el **botón de sol y luna** de la barra superior.
 - Botón de tema **luna/sol** en la barra superior (único control de tema).
-- Gestos: deslizar de **izquierda a derecha** abre el menú lateral y de **derecha a izquierda** el panel de control; deslizar de nuevo en el mismo sentido o tocar fuera los cierra. El botón Atrás también cierra los paneles o vuelve del login al inicio.
+- Gestos: deslizar de **izquierda a derecha** abre el menú lateral y de **derecha a izquierda** el panel de control; deslizar de nuevo en el mismo sentido o tocar fuera los cierra. El botón Atrás también cierra los paneles o vuelve del login y de Servicios al inicio.
 - Tema automático (claro/oscuro) según la batería y el ahorro de energía como estado inicial; solo se redibuja la pantalla cuando el tema cambia realmente.
 - TV: abre el canal en vivo de Teveo.
 

@@ -35,10 +35,17 @@ public class MainActivity extends Activity {
     static final String WORKER_EMAIL = "correotrabajador@jovenclub.cu";
     static final String CLIENT_EMAIL = "usuariocliente@cubava.cu";
     static final String ECURED_URL = "https://www.ecured.cu/EcuRed:Enciclopedia_cubana";
+    static final String LUDOX_URL = "http://ludox.cubava.cu/";
+    static final String JOVENCLUB_URL = "https://www.jovenclub.cu";
+    static final String SERVICES_URL = "https://www.jovenclub.cu/nuestros-servicios/";
+    static final String FACEBOOK_URL = "https://www.facebook.com/PalacioCentral2";
+    static final String WHATSAPP_URL = "https://whatsapp.com/channel/0029VatUaG0Bqbr08kGUBS2M";
 
     static class Station { String id,name,desc,stream; Station(String i,String n,String d,String s){id=i;name=n;desc=d;stream=s;} }
     static class TvCh { String name,desc,url; TvCh(String n,String d,String u){name=n;desc=d;url=u;} }
     static class FsNode { String name; boolean dir; String size; ArrayList<FsNode> children=new ArrayList<FsNode>(); FsNode(String n,boolean d,String s){name=n;dir=d;size=s;} }
+    static class Service { String cat,audience,title,desc,url,go; Service(String c,String a,String t,String d,String u,String g){cat=c;audience=a;title=t;desc=d;url=u;go=g;} }
+    static Service svc(String c,String a,String t,String d,String u,String g){ return new Service(c,a,t,d,u,g); }
 
     final List<Station> stations = Arrays.asList(
         new Station("reloj","Radio Reloj","Radio Reloj en Vivo · La Habana, Cuba",RADIO_STREAM),
@@ -59,7 +66,57 @@ public class MainActivity extends Activity {
         "Aplicaciones","De mi terruño","Educación para Todos","Estanquillo","Ludox","Me Dicen Cuba","Somos el Mundo","Utilisimo"
     ));
 
-    enum Screen { LAUNCHER, RADIO, TV, MUSIC, VIDEO, DOCS, OFFLINE, BASKET, LOGIN }
+    final List<Service> services = Arrays.asList(
+        svc("Servicios Sociales", "Personas", "Actividad con personas con discapacidad", "Cursos gratuitos de informática y programas específicos para personas con discapacidad, en las comunidades y en escuelas especiales.", "https://www.jovenclub.cu/servicio/actividad-a-personas-con-discapacidad/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Actividad%20con%20personas%20con%20discapacidad"),
+        svc("Servicios Sociales", "Personas", "Actividad de Geroclub", "Cursos, talleres, charlas y visitas gratuitas para adultos mayores de 60 años, con temas de su interés y vinculados a las TIC.", "https://www.jovenclub.cu/servicio/actividad-de-geroclub/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Actividad%20de%20Geroclub"),
+        svc("En Nuestros Joven Club", "Entidades", "Alojamiento de cursos a distancia", "Publicación de cursos a distancia de las entidades en la plataforma CursAD de Joven Club, con el tiempo de publicación que se contrate.", "https://www.jovenclub.cu/servicio/alojamiento-de-curso-a-distancia-en-plataforma-en-linea/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Alojamiento%20de%20cursos%20a%20distancia"),
+        svc("En Nuestros Joven Club", "Entidades y personas", "Alquiler de computadora", "Alquiler de una o varias computadoras por un período acordado con el jefe de la instalación. Dentro de la instalación incluye navegación nacional.", "https://www.jovenclub.cu/servicio/alquiler-de-computadora/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Alquiler%20de%20computadora"),
+        svc("En Nuestros Joven Club", "Entidades y personas", "Alquiler de dispositivos móviles (teléfonos celulares,tabletas o similares)", "Teléfonos celulares, tabletas y dispositivos similares por horas, dentro de las instalaciones. Fuera de ellas, solo para personas jurídicas.", "https://www.jovenclub.cu/servicio/alquiler-de-dispositivos-moviles-telefonos-celulares-tabletas-o-similares/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Alquiler%20de%20dispositivos%20m%C3%B3viles%20%28tel%C3%A9fonos%20celulares%2Ctabletas%20o%20similares%29"),
+        svc("En Nuestros Joven Club", "Entidades y personas", "Alquiler de locales", "Locales de Joven Club para reuniones, talleres y eventos, con computadora, asesoría, equipo de presentación y mobiliario si lo pide.", "https://www.jovenclub.cu/servicio/alquiler-de-locales/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Alquiler%20de%20locales"),
+        svc("En Nuestros Joven Club", "Entidades y personas", "Asesoría e Implementación", "Asesoramiento, implementación y configuración de software, clientes ligeros, redes y servidores, en el Joven Club o en el domicilio del cliente.", "https://www.jovenclub.cu/servicio/asesoria-e-implementacion/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Asesor%C3%ADa%20e%20Implementaci%C3%B3n"),
+        svc("En Nuestros Joven Club", "Entidades y personas", "Asistencia Informática", "Soporte técnico a domicilio: antivirus, descontaminación, instalación de aplicaciones y periféricos, y copia de información.", "https://www.jovenclub.cu/servicio/asistencia-informatica/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Asistencia%20Inform%C3%A1tica"),
+        svc("Servicios Móviles", "Entidades y personas", "Asistencia informática a dispositivos móviles", "Revisión, diagnóstico, reparación y actualización de teléfonos y tabletas con herramientas de software.", "https://www.jovenclub.cu/servicio/asistencia-informatica-a-dispositivos-moviles/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Asistencia%20inform%C3%A1tica%20a%20dispositivos%20m%C3%B3viles"),
+        svc("Servicios Sociales", "Personas", "Atención a niños talentosos", "Programas de estudio avanzados y gratuitos en diseño, programación y otras áreas para niños con alta capacidad intelectual.", "https://www.jovenclub.cu/servicio/atencion-a-ninos-talentos/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Atenci%C3%B3n%20a%20ni%C3%B1os%20talentosos"),
+        svc("Servicios Sociales", "Personas", "Círculo de interés", "Formación vocacional gratuita en informática, comunicaciones, electrónica, automática y robótica para niños de 6 a 13 años.", "https://www.jovenclub.cu/servicio/circulo-de-interes/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=C%C3%ADrculo%20de%20inter%C3%A9s"),
+        svc("Servicios de Joven Club", "Entidades y personas", "Desarrollo e implementación de aplicaciones informáticas", "Desarrollo, implementación, capacitación y soporte de aplicaciones informáticas a la medida del cliente.", "https://www.jovenclub.cu/servicio/desarrollo-e-implementacion-de-aplicaciones-informaticas/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Desarrollo%20e%20implementaci%C3%B3n%20de%20aplicaciones%20inform%C3%A1ticas"),
+        svc("En Nuestros Joven Club", "Entidades y personas", "Descontaminación de dispositivos", "Revisión y limpieza de virus en memorias extraíbles y discos duros.", "https://www.jovenclub.cu/servicio/descontaminacion-de-dispositivos/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Descontaminaci%C3%B3n%20de%20dispositivos"),
+        svc("En Nuestros Joven Club", "Entidades y personas", "Digitalización de imágenes y documentos", "Conversión de documentos e imágenes a formato digital, en las instalaciones que tienen los medios.", "https://www.jovenclub.cu/servicio/digitalizacion-de-imagenes-y-documentos/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Digitalizaci%C3%B3n%20de%20im%C3%A1genes%20y%20documentos"),
+        svc("Servicios Web", "Entidades y personas", "EcuRed", "Enciclopedia colaborativa cubana en español, abierta a quien quiera publicar y compartir conocimiento.", "https://www.jovenclub.cu/servicio/ecured-2/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=EcuRed"),
+        svc("En Nuestros Joven Club", "Entidades", "Elaboración de plan de seguridad informática", "Plan de seguridad informática para entidades, a partir del análisis de riesgos y vulnerabilidades, listo en un mes.", "https://www.jovenclub.cu/servicio/elaboracion-de-planes-de-seguridad-informatica-clientes-juridicos/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Elaboraci%C3%B3n%20de%20plan%20de%20seguridad%20inform%C3%A1tica"),
+        svc("Servicios Web", "Entidades y personas", "Estanquillo", "Sitio para leer y descargar periódicos y revistas digitales, nacionales e internacionales, desde el dominio .cu.", "https://www.jovenclub.cu/servicio/estanquillo/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Estanquillo"),
+        svc("En Nuestros Joven Club", "Personas", "Examen de suficiencia", "Valida tus conocimientos de informática y electrónica y obtén el título del programa sin cursar el proceso docente. Gratis para personas naturales.", "https://www.jovenclub.cu/servicio/examen-de-suficiencia/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Examen%20de%20suficiencia"),
+        svc("En Nuestros Joven Club", "Entidades y personas", "Gestión y copia de información digital", "Copia de paquetes de contenidos y materiales sobre temas de interés del cliente, en el Joven Club o a domicilio.", "https://www.jovenclub.cu/servicio/gestion-y-copia-de-informacion-digital/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Gesti%C3%B3n%20y%20copia%20de%20informaci%C3%B3n%20digital"),
+        svc("En Nuestros Joven Club", "Entidades y personas", "Impresión de documentos", "Impresión de documentos de texto e imágenes en las instalaciones que tienen las condiciones.", "https://www.jovenclub.cu/servicio/impresion-de-documentos/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Impresi%C3%B3n%20de%20documentos"),
+        svc("En Nuestros Joven Club", "Entidades y personas", "Instalación de aplicaciones", "Instalación y actualización de aplicaciones en tu computadora, dentro de la instalación o en el domicilio del cliente.", "https://www.jovenclub.cu/servicio/instalacion-de-aplicaciones/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Instalaci%C3%B3n%20de%20aplicaciones"),
+        svc("En Nuestros Joven Club", "Entidades y personas", "Instalación de periféricos", "Puesta en marcha de los periféricos de la computadora, con búsqueda y actualización de drivers, dentro o fuera del Joven Club.", "https://www.jovenclub.cu/servicio/instalacion-de-perifericos/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Instalaci%C3%B3n%20de%20perif%C3%A9ricos"),
+        svc("En Nuestros Joven Club", "Personas", "Juegos en equipos de simulación de SIMPRO", "Juegos en equipos de simulación fabricados por SIMPRO, de cualquier generación, atendidos por un instructor.", "https://www.jovenclub.cu/servicio/juegos-en-equipos-de-simulacion-de-simpro/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Juegos%20en%20equipos%20de%20simulaci%C3%B3n%20de%20SIMPRO"),
+        svc("En Nuestros Joven Club", "Personas", "Juegos en equipos de simulación de XETID", "Juegos de pelota, fútbol, carreras de autos y bolos en equipos XETID, que se manejan con movimientos del cuerpo.", "https://www.jovenclub.cu/servicio/juegos-en-equipos-de-simulacion-de-xetid/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Juegos%20en%20equipos%20de%20simulaci%C3%B3n%20de%20XETID"),
+        svc("En Nuestros Joven Club", "Personas", "Juegos en equipos electrónicos", "Ocio y esparcimiento en equipos de juego como carritos y consolas, dentro de la instalación.", "https://www.jovenclub.cu/servicio/juegos-en-equipos-electronicos/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Juegos%20en%20equipos%20electr%C3%B3nicos"),
+        svc("Servicios Web", "Entidades y personas", "Ludox", "Plataforma en línea de videojuegos de Joven Club para jugar desde la web, en móviles, tablets o PC, con o sin conexión.", "https://www.jovenclub.cu/servicio/ludox/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Ludox"),
+        svc("Servicios Web", "Entidades y personas", "Mochila", "Paquete gratuito de entre 300 y 490 GB con cine, música, libros, aplicaciones, cursos, videojuegos y más, que se distribuye en todos los Joven Club.", "https://www.jovenclub.cu/servicio/mochila/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Mochila"),
+        svc("En Nuestros Joven Club", "Personas", "Navegación y correo electrónico nacional", "Navegación nacional, correo @cubava.cu, mensajería y juegos de la red de Joven Club. No incluye internet internacional.", "https://www.jovenclub.cu/servicio/navegacion-y-correo-electronico-nacional/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Navegaci%C3%B3n%20y%20correo%20electr%C3%B3nico%20nacional"),
+        svc("En Nuestros Joven Club", "Entidades y personas", "Postproducción de audiovisuales", "Edición de material audiovisual: animación, música, cambio de formato y montaje de fotos, videos y textos.", "https://www.jovenclub.cu/servicio/postproduccion-de-audiovisuales/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Postproducci%C3%B3n%20de%20audiovisuales"),
+        svc("En Nuestros Joven Club", "Entidades y personas", "Proyección de audiovisuales para la proyección 3D o superior", "Proyecciones en 3D o superior de interés personal o profesional, y presentación en vivo de eventos, en el local de la instalación.", "https://www.jovenclub.cu/servicio/proyeccion-de-audiovisuales-para-la-proyeccion-3d-o-superior/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Proyecci%C3%B3n%20de%20audiovisuales%20para%20la%20proyecci%C3%B3n%203D%20o%20superior"),
+        svc("En Nuestros Joven Club", "Entidades y personas", "Proyección de audiovisuales por la proyección convencional", "Proyecciones audiovisuales de interés personal o profesional y presentación en vivo de eventos, en el local de la instalación.", "https://www.jovenclub.cu/servicio/proyeccion-de-audiovisuales/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Proyecci%C3%B3n%20de%20audiovisuales%20por%20la%20proyecci%C3%B3n%20convencional"),
+        svc("Servicios Web", "Entidades y personas", "Proyecto CubaVa", "Red social cubana para compartir texto, imagen, audio y video, chatear con amigos y crear grupos de interés.", "https://www.jovenclub.cu/servicio/proyecto-cubava/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Proyecto%20CubaVa"),
+        svc("En Nuestros Joven Club", "Entidades y personas", "Recuperación de información digital", "Recuperación de información dañada o perdida en el dispositivo del cliente, en el Joven Club o a domicilio. Solo se cobra si el resultado es satisfactorio.", "https://www.jovenclub.cu/servicio/recuperacion-de-informacion-digital/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Recuperaci%C3%B3n%20de%20informaci%C3%B3n%20digital"),
+        svc("Servicios Web", "Entidades y personas", "Reflejos", "Plataforma que aloja en el dominio .cu los blogs de los cubanos, en servidores nacionales.", "https://www.jovenclub.cu/servicio/reflejos/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Reflejos"),
+        svc("En Nuestros Joven Club", "Entidades y personas", "Restauración digital de imágenes y documentos", "Mejora de imágenes y documentos y reparación de sus daños, a partir de archivos digitales o impresos.", "https://www.jovenclub.cu/servicio/restauracion-digital-de-imagenes-y-documentos/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Restauraci%C3%B3n%20digital%20de%20im%C3%A1genes%20y%20documentos"),
+        svc("Servicios Web", "Entidades y personas", "Revista Tino", "Publicación oficial de Joven Club sobre informática, electrónica y la informatización de la sociedad, con ISSN.", "https://www.jovenclub.cu/servicio/revista-tino/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Revista%20Tino"),
+        svc("Servicios a Terceros", "Personas", "Servicio de acceso a la navegación y correo Nauta", "Navegación en internet con una cuenta Nauta personal, desde una computadora de la instalación.", "https://www.jovenclub.cu/servicio/servicio-de-acceso-a-la-navegacion-y-correo-nauta/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Servicio%20de%20acceso%20a%20la%20navegaci%C3%B3n%20y%20correo%20Nauta"),
+        svc("Fuera de las instalaciones", "Personas", "Servicio WiFi a redes privadas de personas naturales", "Acceso por WiFi a los servicios y contenidos de la red de Joven Club para usuarios de redes privadas de personas naturales.", "https://www.jovenclub.cu/servicio/servicio-wifi-a-redes-privadas-de-personas-naturales/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Servicio%20WiFi%20a%20redes%20privadas%20de%20personas%20naturales"),
+        svc("En Nuestros Joven Club", "Entidades y personas", "Servicios de Cursos", "Cursos de informática y electrónica, presenciales o semipresenciales, de 24 horas de clase como mínimo. Gratis para personas naturales.", "https://www.jovenclub.cu/servicio/servicios-de-cursos/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Servicios%20de%20Cursos"),
+        svc("Servicios a Terceros", "Entidades", "Servicios profesionales", "Personal profesional en tecnologías de la información para asistencia de cómputo, desarrollo de aplicaciones y servicios telemáticos.", "https://www.jovenclub.cu/servicio/servicios-profesionales/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Servicios%20profesionales"),
+        svc("En Nuestros Joven Club", "Personas", "Tiempo de Máquina", "Uso de una computadora de la instalación para trabajar, jugar o practicar, con ayuda del instructor si hace falta.", "https://www.jovenclub.cu/servicio/tiempo-de-maquina/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Tiempo%20de%20M%C3%A1quina"),
+        svc("En Nuestros Joven Club", "Personas", "Torneo de juegos en línea", "Torneos en vivo de juegos en línea para competir contra otros jugadores o equipos de la red de Joven Club.", "https://www.jovenclub.cu/servicio/torneo-de-juegos-en-linea/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Torneo%20de%20juegos%20en%20l%C3%ADnea"),
+        svc("En Nuestros Joven Club", "Personas", "Validación de certificados para operador de microcomputadoras", "Obtén el título de Operador de microcomputadoras, para Windows o GNU/Linux, en tu Joven Club.", "https://www.jovenclub.cu/servicio/validacion-de-certificados-para-operador-de-microcomputadoras/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Validaci%C3%B3n%20de%20certificados%20para%20operador%20de%20microcomputadoras"),
+        svc("En Nuestros Joven Club", "Entidades y personas", "Venta de Licencia de Antivirus Segurmática", "Licencias del antivirus Segurmática, personales o corporativas, para computadoras y móviles, con validez de un año.", "https://www.jovenclub.cu/servicio/venta-de-licencia-de-antivirus-segurmatica/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Venta%20de%20Licencia%20de%20Antivirus%20Segurm%C3%A1tica"),
+        svc("Servicios a Terceros", "Personas", "Ventas de tarjetas y cupones de recarga de ETECSA", "Tarjetas y cupones de recarga de ETECSA en las instalaciones de Joven Club, que actúa como agente intermediario.", "https://www.jovenclub.cu/servicio/ventas-de-tarjetas-y-cupones-de-recarga-de-etecsa/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Ventas%20de%20tarjetas%20y%20cupones%20de%20recarga%20de%20ETECSA"),
+        svc("En Nuestros Joven Club", "Entidades", "Videoconferencia en la red de Joven Club", "Videoconferencia entre varias instalaciones de Joven Club conectadas a la vez, en audio o en video, para reuniones de trabajo.", "https://www.jovenclub.cu/servicio/videoconferencia-en-la-red-de-joven-club/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Videoconferencia%20en%20la%20red%20de%20Joven%20Club"),
+        svc("En Nuestros Joven Club", "Personas", "Videollamada en la red de Joven Club", "Videollamada de audio o video entre dos o más instalaciones de Joven Club conectadas a la vez.", "https://www.jovenclub.cu/servicio/videollamada-en-la-red-de-joven-club/", "https://www.jovenclub.cu/solicitar-servicios/?pedido=Videollamada%20en%20la%20red%20de%20Joven%20Club")
+    );
+
+    enum Screen { LAUNCHER, RADIO, TV, MUSIC, VIDEO, DOCS, OFFLINE, BASKET, SERVICES, LOGIN }
     enum ThemeMode { AUTO, LIGHT, DARK }
 
     FrameLayout root;
@@ -80,6 +137,8 @@ public class MainActivity extends Activity {
     String loginEmail = "", loginPass = "";
     final Set<String> favorites = new HashSet<String>();
     final ArrayList<String> downloads = new ArrayList<String>();
+    boolean servicesMenuOpen = false;
+    boolean socialMenuOpen = false;
     ArrayList<FsNode> offlineTree;
     ArrayList<String> fsPath = new ArrayList<String>();
 
@@ -254,6 +313,43 @@ public class MainActivity extends Activity {
         box.setLayoutParams(new LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)));
         return box;
     }
+    // Insignia suave con imagen (PNG o vector) a medida, sin tintar o con tinte opcional
+    FrameLayout imageTile(int iconRes, String colorHex, int sizeDp, int innerW, int innerH, int tintColor){
+        FrameLayout box = new FrameLayout(this);
+        int col = C(colorHex);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(alpha(col, 0.16f));
+        bg.setCornerRadius(dp(Math.round(sizeDp * 0.30f)));
+        bg.setStroke(Math.max(1, dp(1)), alpha(col, 0.42f));
+        box.setBackground(bg);
+        ImageView img = new ImageView(this); img.setImageResource(iconRes); img.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        if (tintColor != 0) img.setColorFilter(tintColor);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(innerW), dp(innerH)); lp.gravity = Gravity.CENTER;
+        box.addView(img, lp);
+        box.setLayoutParams(new LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)));
+        return box;
+    }
+    // Insignia como los iconos del menu: circulo de color con glifo centrado
+    FrameLayout glyphTile(int iconRes, String colorHex, int sizeDp, int circleDp, int glyphW, int glyphH, int tintColor){
+        FrameLayout box = new FrameLayout(this);
+        int col = C(colorHex);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(alpha(col, 0.16f));
+        bg.setCornerRadius(dp(Math.round(sizeDp * 0.30f)));
+        bg.setStroke(Math.max(1, dp(1)), alpha(col, 0.42f));
+        box.setBackground(bg);
+        FrameLayout circle = new FrameLayout(this);
+        GradientDrawable cbg = new GradientDrawable(); cbg.setShape(GradientDrawable.OVAL); cbg.setColor(col);
+        circle.setBackground(cbg);
+        ImageView img = new ImageView(this); img.setImageResource(iconRes); img.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        img.setColorFilter(tintColor);
+        FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(dp(glyphW), dp(glyphH)); glp.gravity = Gravity.CENTER;
+        circle.addView(img, glp);
+        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(dp(circleDp), dp(circleDp)); clp.gravity = Gravity.CENTER;
+        box.addView(circle, clp);
+        box.setLayoutParams(new LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)));
+        return box;
+    }
 
     // Los gestos se observan en dispatchTouchEvent para recibir el toque aunque el ScrollView o un boton lo consuman.
     @Override public boolean dispatchTouchEvent(MotionEvent ev) {
@@ -292,11 +388,17 @@ public class MainActivity extends Activity {
     }
     @Override public void onBackPressed() {
         if (leftDrawer.getVisibility()==View.VISIBLE || rightDrawer.getVisibility()==View.VISIBLE) { closeDrawers(); return; }
-        if (screen == Screen.LOGIN) { screen = Screen.LAUNCHER; render(); return; }
+        if (screen == Screen.LOGIN || screen == Screen.SERVICES) { screen = Screen.LAUNCHER; render(); return; }
         super.onBackPressed();
     }
     void buildLeftDrawer() {
         leftDrawer.removeAllViews();
+        ScrollView sv = new ScrollView(this);
+        sv.setFillViewport(true);
+        sv.setVerticalScrollBarEnabled(false);
+        LinearLayout ll = new LinearLayout(this); ll.setOrientation(LinearLayout.VERTICAL);
+        sv.addView(ll, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        leftDrawer.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         LinearLayout brandRow = new LinearLayout(this); brandRow.setOrientation(LinearLayout.HORIZONTAL); brandRow.setGravity(Gravity.CENTER_VERTICAL);
         ImageView brandIcon = new ImageView(this); brandIcon.setImageResource(R.mipmap.ic_launcher); brandIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(dp(44), dp(44)); bLp.rightMargin = dp(12); brandIcon.setLayoutParams(bLp);
@@ -305,20 +407,85 @@ public class MainActivity extends Activity {
         TextView sub = new TextView(this); sub.setText("…para la familia"); sub.setTextColor(C("#FDE68A")); sub.setTextSize(13);
         brandCol.addView(brand); brandCol.addView(sub);
         brandRow.addView(brandIcon); brandRow.addView(brandCol);
-        leftDrawer.addView(brandRow);
-        leftDrawer.addView(space(14));
-        addDrawerHeading(leftDrawer, "EXPLORAR");
-        addDrawerItem(leftDrawer, "Inicio", Screen.LAUNCHER, R.drawable.nav_inicio, "#a78bfa");
-        addDrawerItem(leftDrawer, "Radio", Screen.RADIO, R.drawable.nav_radio, "#fb7185");
-        addDrawerItem(leftDrawer, "Televisión", Screen.TV, R.drawable.nav_tv, "#60a5fa");
-        addDrawerItem(leftDrawer, "Música", Screen.MUSIC, R.drawable.nav_musica, "#22d3ee");
-        addDrawerItem(leftDrawer, "Películas y Series", Screen.VIDEO, R.drawable.nav_peliculas, "#f472b6");
-        addDrawerItem(leftDrawer, "Documentos", Screen.DOCS, R.drawable.nav_documentos, "#34d399");
-        addDrawerItem(leftDrawer, "Mochila Offline", Screen.OFFLINE, R.drawable.nav_offline, "#fb923c");
-        addDrawerItem(leftDrawer, "Mis descargas", Screen.BASKET, R.drawable.nav_cesta, "#fbbf24");
-        leftDrawer.addView(space(10));
-        addDrawerHeading(leftDrawer, "CUENTA");
-        addDrawerItem(leftDrawer, userEmail == null ? "Iniciar sesión" : "Mi cuenta / Perfil", null, R.drawable.nav_user, "#60a5fa");
+        ll.addView(brandRow);
+        ll.addView(space(14));
+        addDrawerHeading(ll, "EXPLORAR");
+        addDrawerItem(ll, "Inicio", Screen.LAUNCHER, R.drawable.nav_inicio, "#a78bfa");
+        addDrawerItem(ll, "Radio", Screen.RADIO, R.drawable.nav_radio, "#fb7185");
+        addDrawerItem(ll, "Televisión", Screen.TV, R.drawable.nav_tv, "#60a5fa");
+        addDrawerItem(ll, "Música", Screen.MUSIC, R.drawable.nav_musica, "#22d3ee");
+        addDrawerItem(ll, "Películas y Series", Screen.VIDEO, R.drawable.nav_peliculas, "#f472b6");
+        addDrawerItem(ll, "Documentos", Screen.DOCS, R.drawable.nav_documentos, "#34d399");
+        addDrawerItem(ll, "Mochila Offline", Screen.OFFLINE, R.drawable.nav_offline, "#fb923c");
+        addDrawerItem(ll, "Mis descargas", Screen.BASKET, R.drawable.nav_cesta, "#fbbf24");
+        ll.addView(space(10));
+        addDrawerHeading(ll, "CUENTA");
+        addDrawerItem(ll, userEmail == null ? "Iniciar sesión" : "Mi cuenta / Perfil", null, R.drawable.nav_user, "#60a5fa");
+        ll.addView(space(10));
+        addServicesDropdown(ll);
+        ll.addView(space(8));
+        addSocialDropdown(ll);
+    }
+    void addDropdownHeader(LinearLayout parent, String title, boolean open, View.OnClickListener onToggle) {
+        LinearLayout head = new LinearLayout(this); head.setOrientation(LinearLayout.HORIZONTAL); head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(dp(10), dp(8), dp(10), dp(8));
+        GradientDrawable bg = round(C(dark ? "#241F33" : "#F3F0FF"), 12);
+        bg.setStroke(Math.max(1, dp(1)), alpha(C("#a78bfa"), 0.35f));
+        head.setBackground(bg);
+        TextView t = new TextView(this); t.setText(title); t.setTextSize(15); t.setTypeface(Typeface.DEFAULT_BOLD); t.setTextColor(text()); t.setPadding(dp(4), 0, 0, 0);
+        head.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView arrow = new TextView(this); arrow.setText(open ? "▾" : "▸"); arrow.setTextColor(C(dark ? "#A78BFA" : "#7C3AED")); arrow.setTextSize(18); arrow.setPadding(dp(6), 0, 0, 0);
+        head.addView(arrow);
+        head.setOnClickListener(onToggle);
+        parent.addView(head, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+    void addServicesDropdown(LinearLayout parent) {
+        addDropdownHeader(parent, "Servicios Joven Club", servicesMenuOpen, v -> {
+            servicesMenuOpen = !servicesMenuOpen;
+            buildLeftDrawer();
+            if (servicesMenuOpen) scrollLeftDrawerToBottom();
+        });
+        if (servicesMenuOpen) {
+            parent.addView(space(4));
+            addServiceMenuItem(parent, "EcuRed", R.drawable.ecured_logo, "#60a5fa", 20, 24, 0, false, v -> { closeDrawers(); openUrl(ECURED_URL); });
+            addServiceMenuItem(parent, "Ludox", R.drawable.a_jugar, "#22d3ee", 22, 15, C(dark ? "#67E8F9" : "#0E7490"), false, v -> { closeDrawers(); openUrl(LUDOX_URL); });
+            addServiceMenuItem(parent, "Servicios", R.drawable.servicios, "#a78bfa", 24, 10, C(dark ? "#C4B5FD" : "#7C3AED"), true, v -> { screen = Screen.SERVICES; closeDrawers(); render(); });
+        }
+    }
+    void addSocialDropdown(LinearLayout parent) {
+        addDropdownHeader(parent, "Nuestras Redes Sociales", socialMenuOpen, v -> {
+            socialMenuOpen = !socialMenuOpen;
+            buildLeftDrawer();
+            if (socialMenuOpen) scrollLeftDrawerToBottom();
+        });
+        if (socialMenuOpen) {
+            parent.addView(space(4));
+            addServiceMenuItem(parent, "Facebook", R.drawable.facebook, "#1877F2", 26, 26, 0, false, v -> { closeDrawers(); openUrl(FACEBOOK_URL); });
+            addServiceMenuItem(parent, "WhatsApp", R.drawable.whatsapp_glyph, "#25D366", 24, 24, C(dark ? "#86EFAC" : "#15803D"), false, v -> { closeDrawers(); openUrl(WHATSAPP_URL); });
+            addServiceMenuItem(parent, "Joven Club", R.drawable.logo_jc, "#fb923c", 28, 12, C(dark ? "#FDBA74" : "#EA580C"), false, v -> { closeDrawers(); openUrl(JOVENCLUB_URL); });
+        }
+    }
+    void scrollLeftDrawerToBottom() {
+        leftDrawer.post(() -> { if (leftDrawer.getChildCount() == 0) return; View c = leftDrawer.getChildAt(0); if (c instanceof ScrollView) ((ScrollView) c).fullScroll(View.FOCUS_DOWN); });
+    }
+    void addServiceMenuItem(LinearLayout drawer, String label, int iconRes, String colorHex, int innerW, int innerH, int tintColor, boolean activeScreen, View.OnClickListener click) {
+        boolean active = activeScreen && screen == Screen.SERVICES;
+        LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(8), dp(6), dp(8), dp(6));
+        if (active) {
+            GradientDrawable bg = round(C(dark ? "#3B2D5C" : "#EDE9FE"), 14);
+            bg.setStroke(dp(1), alpha(C(colorHex), 0.45f));
+            row.setBackground(bg);
+        }
+        row.addView(imageTile(iconRes, colorHex, 36, innerW, innerH, tintColor));
+        TextView t = new TextView(this); t.setText(label); t.setTextSize(16); t.setPadding(dp(12), 0, 0, 0);
+        t.setTextColor(active ? C(dark ? "#FFFFFF" : "#2E1065") : text());
+        if (active) t.setTypeface(Typeface.DEFAULT_BOLD);
+        row.addView(t);
+        row.setOnClickListener(click);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(4);
+        drawer.addView(row, lp);
     }
     void addDrawerHeading(LinearLayout drawer, String text) {
         TextView h = new TextView(this); h.setText(text); h.setTextSize(11); h.setTypeface(Typeface.DEFAULT_BOLD);
@@ -385,7 +552,7 @@ public class MainActivity extends Activity {
     }
     View space(int h){ View v=new View(this); v.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(h))); return v; }
 
-    void openLeft(){ rightDrawer.setVisibility(View.GONE); leftDrawer.setVisibility(View.VISIBLE); scrim.setVisibility(View.VISIBLE); buildLeftDrawer(); leftDrawer.bringToFront(); scrim.bringToFront(); leftDrawer.bringToFront(); }
+    void openLeft(){ rightDrawer.setVisibility(View.GONE); leftDrawer.setVisibility(View.VISIBLE); scrim.setVisibility(View.VISIBLE); buildLeftDrawer(); if (servicesMenuOpen || socialMenuOpen) scrollLeftDrawerToBottom(); leftDrawer.bringToFront(); scrim.bringToFront(); leftDrawer.bringToFront(); }
     void openRight(){ leftDrawer.setVisibility(View.GONE); rightDrawer.setVisibility(View.VISIBLE); scrim.setVisibility(View.VISIBLE); buildRightDrawer(); rightDrawer.bringToFront(); /* scrim under drawer */ scrim.bringToFront(); rightDrawer.bringToFront(); }
     void closeDrawers(){ leftDrawer.setVisibility(View.GONE); rightDrawer.setVisibility(View.GONE); scrim.setVisibility(View.GONE); }
 
@@ -415,6 +582,7 @@ public class MainActivity extends Activity {
             case DOCS: v = renderDocs(); break;
             case OFFLINE: v = renderOffline(); break;
             case BASKET: v = renderBasket(); break;
+            case SERVICES: v = renderServices(); break;
             case LOGIN: v = renderLogin(); break;
             case LAUNCHER:
             default: v = renderLauncher(); break;
@@ -423,7 +591,7 @@ public class MainActivity extends Activity {
         content.addView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h));
     }
     String titleFor(Screen s){
-        switch(s){ case RADIO: return "Radio"; case TV: return "Televisión"; case MUSIC: return "Música"; case VIDEO: return "Películas y Series"; case DOCS: return "Documentos"; case OFFLINE: return "Mochila Offline"; case BASKET: return "Mis descargas"; case LOGIN: return "Iniciar sesión"; default: return "Inicio"; }
+        switch(s){ case RADIO: return "Radio"; case TV: return "Televisión"; case MUSIC: return "Música"; case VIDEO: return "Películas y Series"; case DOCS: return "Documentos"; case OFFLINE: return "Mochila Offline"; case BASKET: return "Mis descargas"; case SERVICES: return "Servicios"; case LOGIN: return "Iniciar sesión"; default: return "Inicio"; }
     }
 
     View renderLauncher() {
@@ -436,7 +604,7 @@ public class MainActivity extends Activity {
         TextView tag = new TextView(this); tag.setText("…para la familia"); tag.setTextColor(primary()); tag.setTextSize(14); tag.setTypeface(Typeface.DEFAULT_BOLD);
         titleCol.addView(name); titleCol.addView(tag);
         header.addView(appIcon); header.addView(titleCol);
-        rootL.addView(header); rootL.addView(space(22));
+        rootL.addView(header); rootL.addView(space(16));
         GridLayout grid = new GridLayout(this); grid.setColumnCount(3);
         addLauncherIcon(grid, "Radio", Screen.RADIO);
         addLauncherIcon(grid, "TV", Screen.TV);
@@ -445,9 +613,21 @@ public class MainActivity extends Activity {
         addLauncherIcon(grid, "Documentos", Screen.DOCS);
         addLauncherIcon(grid, "Mochila Offline", Screen.OFFLINE);
         addLauncherIcon(grid, "Mis descargas", Screen.BASKET);
-        addEcuRedIcon(grid);
+        addExternalLauncherIcon(grid, "EcuRed", imageTile(R.drawable.ecured_logo, "#a78bfa", 76, 52, 60, 0), v -> openUrl(ECURED_URL));
+        addExternalLauncherIcon(grid, "Ludox", glyphTile(R.drawable.a_jugar, "#22d3ee", 76, 58, 38, 26, C("#083344")), v -> openUrl(LUDOX_URL));
+        addExternalLauncherIcon(grid, "Servicios", glyphTile(R.drawable.servicios, "#a78bfa", 76, 58, 42, 17, C("#2E1065")), v -> { screen = Screen.SERVICES; render(); });
+        addExternalLauncherIcon(grid, "Facebook", imageTile(R.drawable.facebook, "#1877F2", 76, 58, 58, 0), v -> openUrl(FACEBOOK_URL));
+        addExternalLauncherIcon(grid, "WhatsApp", glyphTile(R.drawable.whatsapp_glyph, "#25D366", 76, 58, 42, 42, C("#052E16")), v -> openUrl(WHATSAPP_URL));
         rootL.addView(grid);
-        TextView hint = new TextView(this); hint.setText("\nDesliza → para menú  |  ← para panel de control"); hint.setTextColor(muted()); hint.setTextSize(12); hint.setGravity(Gravity.CENTER);
+        LinearLayout jcRow = new LinearLayout(this); jcRow.setOrientation(LinearLayout.VERTICAL); jcRow.setGravity(Gravity.CENTER);
+        jcRow.setPadding(0, dp(2), 0, dp(8));
+        ImageView jcLogo = new ImageView(this); jcLogo.setImageResource(R.drawable.logo_jc); jcLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        jcLogo.setColorFilter(C(dark ? "#A78BFA" : "#7C3AED"));
+        jcLogo.setContentDescription("Joven Club");
+        jcRow.addView(jcLogo, new LinearLayout.LayoutParams(dp(148), dp(63)));
+        jcRow.setOnClickListener(v -> openUrl(JOVENCLUB_URL));
+        rootL.addView(jcRow);
+        TextView hint = new TextView(this); hint.setText("Desliza → para menú  |  ← para panel de control"); hint.setTextColor(muted()); hint.setTextSize(12); hint.setGravity(Gravity.CENTER);
         rootL.addView(hint);
         rootL.addView(new View(this), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         TextView footer = new TextView(this); footer.setText("Desarrollado por Yesterman Duboys para JovenClub.");
@@ -458,7 +638,7 @@ public class MainActivity extends Activity {
     }
     void addLauncherIcon(GridLayout grid, String label, final Screen target) {
         LinearLayout item = new LinearLayout(this); item.setOrientation(LinearLayout.VERTICAL); item.setGravity(Gravity.CENTER_HORIZONTAL);
-        GridLayout.LayoutParams lp = new GridLayout.LayoutParams(); lp.width = 0; lp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f); lp.bottomMargin = dp(18); lp.leftMargin=dp(6); lp.rightMargin=dp(6);
+        GridLayout.LayoutParams lp = new GridLayout.LayoutParams(); lp.width = 0; lp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f); lp.bottomMargin = dp(14); lp.leftMargin=dp(6); lp.rightMargin=dp(6);
         item.setLayoutParams(lp);
         int res = R.drawable.nav_inicio; String color = "#a78bfa";
         switch (target) {
@@ -477,26 +657,52 @@ public class MainActivity extends Activity {
         item.setOnClickListener(v -> { screen = target; render(); });
         grid.addView(item);
     }
-    void addEcuRedIcon(GridLayout grid) {
+    void addExternalLauncherIcon(GridLayout grid, String label, View icon, View.OnClickListener click) {
         LinearLayout item = new LinearLayout(this); item.setOrientation(LinearLayout.VERTICAL); item.setGravity(Gravity.CENTER_HORIZONTAL);
-        GridLayout.LayoutParams lp = new GridLayout.LayoutParams(); lp.width = 0; lp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f); lp.bottomMargin = dp(18); lp.leftMargin=dp(6); lp.rightMargin=dp(6);
+        GridLayout.LayoutParams lp = new GridLayout.LayoutParams(); lp.width = 0; lp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f); lp.bottomMargin = dp(14); lp.leftMargin=dp(6); lp.rightMargin=dp(6);
         item.setLayoutParams(lp);
-        FrameLayout box = new FrameLayout(this);
-        int col = C("#a78bfa");
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(alpha(col, 0.16f));
-        bg.setCornerRadius(dp(23));
-        bg.setStroke(Math.max(1, dp(1)), alpha(col, 0.42f));
-        box.setBackground(bg);
-        ImageView img = new ImageView(this); img.setImageResource(R.drawable.ecured_logo); img.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        img.setColorFilter(text());
-        FrameLayout.LayoutParams iLp = new FrameLayout.LayoutParams(dp(46), dp(58)); iLp.gravity = Gravity.CENTER;
-        box.addView(img, iLp);
-        box.setLayoutParams(new LinearLayout.LayoutParams(dp(76), dp(76)));
-        TextView t = new TextView(this); t.setText("EcuRed"); t.setTextColor(text()); t.setTextSize(12); t.setGravity(Gravity.CENTER); t.setPadding(0, dp(8), 0, 0);
-        item.addView(box); item.addView(t);
-        item.setOnClickListener(v -> openUrl(ECURED_URL));
+        item.addView(icon);
+        TextView t = new TextView(this); t.setText(label); t.setTextColor(text()); t.setTextSize(12); t.setGravity(Gravity.CENTER); t.setPadding(0,dp(8),0,0);
+        item.addView(t);
+        item.setOnClickListener(click);
         grid.addView(item);
+    }
+    // ---------------- SERVICIOS JOVEN CLUB ----------------
+    View renderServices() {
+        LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); l.setPadding(dp(14), dp(12), dp(14), dp(24));
+        LinearLayout head = new LinearLayout(this); head.setOrientation(LinearLayout.HORIZONTAL); head.setGravity(Gravity.CENTER_VERTICAL);
+        head.addView(glyphTile(R.drawable.servicios, "#a78bfa", 56, 42, 30, 12, C("#2E1065")));
+        LinearLayout hcol = new LinearLayout(this); hcol.setOrientation(LinearLayout.VERTICAL); hcol.setPadding(dp(12), 0, 0, 0);
+        TextView ht = new TextView(this); ht.setText("Servicios Joven Club"); ht.setTextSize(20); ht.setTypeface(Typeface.DEFAULT_BOLD); ht.setTextColor(text());
+        TextView hs = new TextView(this); hs.setText(services.size() + " servicios · toca una tarjeta para ver el servicio"); hs.setTextColor(muted()); hs.setTextSize(12);
+        hcol.addView(ht); hcol.addView(hs);
+        head.addView(hcol);
+        l.addView(head); l.addView(space(12));
+        for (final Service s : services) {
+            LinearLayout c = card();
+            LinearLayout top = new LinearLayout(this); top.setOrientation(LinearLayout.HORIZONTAL); top.setGravity(Gravity.CENTER_VERTICAL);
+            TextView cat = new TextView(this); cat.setText(s.cat); cat.setTextColor(C(dark ? "#C4B5FD" : "#6D28D9")); cat.setTextSize(11); cat.setTypeface(Typeface.DEFAULT_BOLD);
+            TextView aud = new TextView(this); aud.setText("  ·  " + s.audience); aud.setTextColor(muted()); aud.setTextSize(11);
+            top.addView(cat); top.addView(aud);
+            c.addView(top); c.addView(space(4));
+            TextView title = new TextView(this); title.setText(s.title); title.setTextColor(text()); title.setTextSize(15); title.setTypeface(Typeface.DEFAULT_BOLD);
+            c.addView(title); c.addView(space(4));
+            TextView desc = new TextView(this); desc.setText(s.desc); desc.setTextColor(muted()); desc.setTextSize(13); desc.setLineSpacing(dp(2), 1f);
+            c.addView(desc); c.addView(space(8));
+            LinearLayout links = new LinearLayout(this); links.setOrientation(LinearLayout.HORIZONTAL); links.setGravity(Gravity.CENTER_VERTICAL);
+            TextView ver = new TextView(this); ver.setText("Ver servicio ›"); ver.setTextColor(C(dark ? "#A78BFA" : "#7C3AED")); ver.setTextSize(12); ver.setTypeface(Typeface.DEFAULT_BOLD);
+            links.addView(ver, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            TextView sol = new TextView(this); sol.setText("Solicitar ›"); sol.setTextColor(C(dark ? "#A78BFA" : "#7C3AED")); sol.setTextSize(12); sol.setTypeface(Typeface.DEFAULT_BOLD); sol.setPadding(dp(10), dp(4), dp(4), dp(4));
+            sol.setOnClickListener(v -> openUrl(s.go));
+            links.addView(sol);
+            c.addView(links);
+            c.setOnClickListener(v -> openUrl(s.url));
+            l.addView(c); l.addView(space(10));
+        }
+        TextView web = new TextView(this); web.setText("Ver todos los servicios en jovenclub.cu"); web.setTextColor(C(dark ? "#A78BFA" : "#7C3AED")); web.setTextSize(12); web.setTypeface(Typeface.DEFAULT_BOLD); web.setGravity(Gravity.CENTER); web.setPadding(0, dp(8), 0, dp(6));
+        web.setOnClickListener(v -> openUrl(SERVICES_URL));
+        l.addView(web);
+        return l;
     }
     // ---------------- RADIO ----------------
     View renderRadio() {
