@@ -61,6 +61,8 @@ public class MainActivity extends Activity {
     LinearLayout leftDrawer, rightDrawer;
     View scrim;
     TextView titleView;
+    ImageButton themeBtn;
+    View divider;
     ScrollView scrollWrap;
 
     Screen screen = Screen.LAUNCHER;
@@ -129,6 +131,17 @@ public class MainActivity extends Activity {
         titleView.setTextColor(Color.parseColor(dark?"#F3F4F6":"#1F1F28"));
         leftDrawer.setBackgroundColor(Color.parseColor(dark?"#18181F":"#FFFFFF"));
         rightDrawer.setBackgroundColor(Color.parseColor(dark?"#18181F":"#FFFFFF"));
+        if (divider != null) divider.setBackgroundColor(Color.parseColor(dark?"#33333D":"#E5E7EB"));
+        if (themeBtn != null) {
+            themeBtn.setImageResource(dark ? R.drawable.ic_theme_sun : R.drawable.ic_theme_moon);
+            themeBtn.setContentDescription(dark ? "Activar modo claro" : "Activar modo oscuro");
+        }
+    }
+    void toggleTheme() {
+        themeMode = dark ? ThemeMode.LIGHT : ThemeMode.DARK;
+        applyTheme();
+        buildRightDrawer();
+        render();
     }
 
     int C(String hex){ return Color.parseColor(hex); }
@@ -148,14 +161,15 @@ public class MainActivity extends Activity {
         // top bar
         LinearLayout top = new LinearLayout(this); top.setOrientation(LinearLayout.HORIZONTAL); top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(8), dp(10), dp(8), dp(10));
-        ImageButton menuBtn = iconBtn(android.R.drawable.ic_menu_sort_by_size); menuBtn.setOnClickListener(v -> openLeft());
+        ImageButton menuBtn = iconBtn(R.drawable.ic_menu); menuBtn.setContentDescription("Menú"); menuBtn.setOnClickListener(v -> openLeft());
         titleView = new TextView(this); titleView.setText("Mochila"); titleView.setTextSize(20); titleView.setTypeface(Typeface.DEFAULT_BOLD);
         LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f); tLp.leftMargin=dp(8);
-        ImageButton panelBtn = iconBtn(android.R.drawable.ic_menu_manage); panelBtn.setOnClickListener(v -> openRight());
-        ImageButton profileBtn = iconBtn(android.R.drawable.ic_menu_myplaces); profileBtn.setOnClickListener(v -> showProfile());
-        top.addView(menuBtn); top.addView(titleView, tLp); top.addView(panelBtn); top.addView(profileBtn);
+        themeBtn = iconBtn(R.drawable.ic_theme_sun); themeBtn.setOnClickListener(v -> toggleTheme());
+        ImageButton panelBtn = iconBtn(R.drawable.ic_panel); panelBtn.setContentDescription("Panel de control"); panelBtn.setOnClickListener(v -> openRight());
+        ImageButton profileBtn = iconBtn(R.drawable.ic_user); profileBtn.setContentDescription("Perfil"); profileBtn.setOnClickListener(v -> showProfile());
+        top.addView(menuBtn); top.addView(titleView, tLp); top.addView(themeBtn); top.addView(panelBtn); top.addView(profileBtn);
         mainCol.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        View line = new View(this); line.setBackgroundColor(C("#33333D")); mainCol.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+        divider = new View(this); divider.setBackgroundColor(C("#33333D")); mainCol.addView(divider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
 
         scrollWrap = new ScrollView(this); scrollWrap.setFillViewport(true);
         content = new FrameLayout(this);
@@ -186,7 +200,44 @@ public class MainActivity extends Activity {
         root.setOnTouchListener((v, ev) -> handleTouch(ev));
     }
 
-    ImageButton iconBtn(int res){ ImageButton b=new ImageButton(this); b.setImageResource(res); b.setBackgroundColor(Color.TRANSPARENT); b.setColorFilter(C("#A78BFA")); b.setPadding(dp(8),dp(8),dp(8),dp(8)); return b; }
+    ImageButton iconBtn(int res){
+        ImageButton b=new ImageButton(this); b.setImageResource(res); b.setBackgroundColor(Color.TRANSPARENT);
+        b.setColorFilter(C("#A78BFA")); b.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        b.setPadding(dp(10),dp(10),dp(10),dp(10)); b.setLayoutParams(new LinearLayout.LayoutParams(dp(44), dp(44)));
+        return b;
+    }
+    int alpha(int color, float a){ return Color.argb(Math.round(255 * a), Color.red(color), Color.green(color), Color.blue(color)); }
+    // Insignia circular con glifo oscuro (estilo menu lateral web)
+    FrameLayout iconTile(int iconRes, String colorHex, int sizeDp, int innerDp){
+        FrameLayout box = new FrameLayout(this);
+        int col = C(colorHex);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(alpha(col, 0.16f));
+        bg.setCornerRadius(dp(Math.round(sizeDp * 0.30f)));
+        bg.setStroke(Math.max(1, dp(1)), alpha(col, 0.42f));
+        box.setBackground(bg);
+        ImageView img = new ImageView(this); img.setImageResource(iconRes); img.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(innerDp), dp(innerDp)); lp.gravity = Gravity.CENTER;
+        box.addView(img, lp);
+        box.setLayoutParams(new LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)));
+        return box;
+    }
+    // Insignia suave con icono de trazo tintado (estilo header web)
+    FrameLayout lineTile(int iconRes, String colorHex, int sizeDp, int innerDp){
+        FrameLayout box = new FrameLayout(this);
+        int col = C(colorHex);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(alpha(col, 0.16f));
+        bg.setCornerRadius(dp(Math.round(sizeDp * 0.30f)));
+        bg.setStroke(Math.max(1, dp(1)), alpha(col, 0.42f));
+        box.setBackground(bg);
+        ImageView img = new ImageView(this); img.setImageResource(iconRes); img.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        img.setColorFilter(col);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(innerDp), dp(innerDp)); lp.gravity = Gravity.CENTER;
+        box.addView(img, lp);
+        box.setLayoutParams(new LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)));
+        return box;
+    }
 
     boolean handleTouch(MotionEvent ev) {
         if (showingSplash) return false;
@@ -218,33 +269,59 @@ public class MainActivity extends Activity {
         brandCol.addView(brand); brandCol.addView(sub);
         brandRow.addView(brandIcon); brandRow.addView(brandCol);
         leftDrawer.addView(brandRow);
-        leftDrawer.addView(space(16));
-        addDrawerItem(leftDrawer, "Inicio", Screen.LAUNCHER);
-        addDrawerItem(leftDrawer, "Radio", Screen.RADIO);
-        addDrawerItem(leftDrawer, "Televisión", Screen.TV);
-        addDrawerItem(leftDrawer, "Música", Screen.MUSIC);
-        addDrawerItem(leftDrawer, "Películas y Series", Screen.VIDEO);
-        addDrawerItem(leftDrawer, "Documentos", Screen.DOCS);
-        addDrawerItem(leftDrawer, "Mochila Offline", Screen.OFFLINE);
-        addDrawerItem(leftDrawer, "Mis descargas", Screen.BASKET);
+        leftDrawer.addView(space(14));
+        addDrawerHeading(leftDrawer, "EXPLORAR");
+        addDrawerItem(leftDrawer, "Inicio", Screen.LAUNCHER, R.drawable.nav_inicio, "#a78bfa");
+        addDrawerItem(leftDrawer, "Radio", Screen.RADIO, R.drawable.nav_radio, "#fb7185");
+        addDrawerItem(leftDrawer, "Televisión", Screen.TV, R.drawable.nav_tv, "#60a5fa");
+        addDrawerItem(leftDrawer, "Música", Screen.MUSIC, R.drawable.nav_musica, "#22d3ee");
+        addDrawerItem(leftDrawer, "Películas y Series", Screen.VIDEO, R.drawable.nav_peliculas, "#f472b6");
+        addDrawerItem(leftDrawer, "Documentos", Screen.DOCS, R.drawable.nav_documentos, "#34d399");
+        addDrawerItem(leftDrawer, "Mochila Offline", Screen.OFFLINE, R.drawable.nav_offline, "#fb923c");
+        addDrawerItem(leftDrawer, "Mis descargas", Screen.BASKET, R.drawable.nav_cesta, "#fbbf24");
+        leftDrawer.addView(space(10));
+        addDrawerHeading(leftDrawer, "CUENTA");
+        addDrawerItem(leftDrawer, "Mi cuenta / Perfil", null, R.drawable.nav_user, "#60a5fa");
     }
-    void addDrawerItem(LinearLayout drawer, String label, final Screen target) {
-        TextView t = new TextView(this); t.setText(label); t.setTextSize(16); t.setPadding(dp(10),dp(14),dp(10),dp(14)); t.setTextColor(text());
-        t.setOnClickListener(v -> { screen = target; closeDrawers(); render(); });
-        drawer.addView(t);
+    void addDrawerHeading(LinearLayout drawer, String text) {
+        TextView h = new TextView(this); h.setText(text); h.setTextSize(11); h.setTypeface(Typeface.DEFAULT_BOLD);
+        h.setLetterSpacing(0.12f); h.setTextColor(muted()); h.setPadding(dp(10), dp(6), dp(10), dp(6));
+        drawer.addView(h);
+    }
+    void addDrawerItem(LinearLayout drawer, String label, final Screen target, int iconRes, String colorHex) {
+        boolean active = (target != null && screen == target);
+        LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(8), dp(6), dp(8), dp(6));
+        if (active) {
+            GradientDrawable bg = round(C(dark ? "#3B2D5C" : "#EDE9FE"), 14);
+            bg.setStroke(dp(1), alpha(C(colorHex), 0.45f));
+            row.setBackground(bg);
+        }
+        row.addView(iconTile(iconRes, colorHex, 36, 24));
+        TextView t = new TextView(this); t.setText(label); t.setTextSize(16); t.setPadding(dp(12), 0, 0, 0);
+        t.setTextColor(active ? C(dark ? "#FFFFFF" : "#2E1065") : text());
+        if (active) t.setTypeface(Typeface.DEFAULT_BOLD);
+        row.addView(t);
+        row.setOnClickListener(v -> {
+            if (target == null) { closeDrawers(); showProfile(); }
+            else { screen = target; closeDrawers(); render(); }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(4);
+        drawer.addView(row, lp);
     }
     void buildRightDrawer() {
         rightDrawer.removeAllViews();
         TextView h = new TextView(this); h.setText("Panel de control"); h.setTextSize(20); h.setTypeface(Typeface.DEFAULT_BOLD); h.setTextColor(text());
         rightDrawer.addView(h); rightDrawer.addView(space(10));
-        addActionItem(rightDrawer, "Mi cuenta / Perfil", v -> { closeDrawers(); showProfile(); });
-        addActionItem(rightDrawer, "Mis descargas", v -> { screen=Screen.BASKET; closeDrawers(); render(); });
+        addActionItem(rightDrawer, "Mi cuenta / Perfil", R.drawable.nav_user, "#60a5fa", v -> { closeDrawers(); showProfile(); });
+        addActionItem(rightDrawer, "Mis descargas", R.drawable.nav_cesta, "#fbbf24", v -> { screen=Screen.BASKET; closeDrawers(); render(); });
         rightDrawer.addView(space(10));
         TextView ap = new TextView(this); ap.setText("Apariencia"); ap.setTypeface(Typeface.DEFAULT_BOLD); ap.setTextColor(text()); ap.setTextSize(15);
         rightDrawer.addView(ap); rightDrawer.addView(space(6));
-        addActionItem(rightDrawer, "Automático (batería/ahorro)" + (themeMode==ThemeMode.AUTO?"  ✓":""), v -> { themeMode=ThemeMode.AUTO; applyTheme(); buildRightDrawer(); render(); });
-        addActionItem(rightDrawer, "Claro" + (themeMode==ThemeMode.LIGHT?"  ✓":""), v -> { themeMode=ThemeMode.LIGHT; applyTheme(); buildRightDrawer(); render(); });
-        addActionItem(rightDrawer, "Oscuro" + (themeMode==ThemeMode.DARK?"  ✓":""), v -> { themeMode=ThemeMode.DARK; applyTheme(); buildRightDrawer(); render(); });
+        addActionItem(rightDrawer, "Automático (batería/ahorro)" + (themeMode==ThemeMode.AUTO?"  ✓":""), R.drawable.ic_auto, "#a78bfa", v -> { themeMode=ThemeMode.AUTO; applyTheme(); buildRightDrawer(); render(); });
+        addActionItem(rightDrawer, "Claro" + (themeMode==ThemeMode.LIGHT?"  ✓":""), R.drawable.ic_theme_sun, "#fbbf24", v -> { themeMode=ThemeMode.LIGHT; applyTheme(); buildRightDrawer(); render(); });
+        addActionItem(rightDrawer, "Oscuro" + (themeMode==ThemeMode.DARK?"  ✓":""), R.drawable.ic_theme_moon, "#60a5fa", v -> { themeMode=ThemeMode.DARK; applyTheme(); buildRightDrawer(); render(); });
         rightDrawer.addView(space(10));
         TextView hint = new TextView(this); hint.setTextSize(12); hint.setTextColor(muted());
         String msg;
@@ -253,9 +330,17 @@ public class MainActivity extends Activity {
         hint.setText(msg);
         rightDrawer.addView(hint);
     }
-    void addActionItem(LinearLayout parent, String label, View.OnClickListener click) {
-        TextView t = new TextView(this); t.setText(label); t.setTextSize(15); t.setPadding(dp(10),dp(14),dp(10),dp(14)); t.setTextColor(text());
-        t.setOnClickListener(click); parent.addView(t);
+    void addActionItem(LinearLayout parent, String label, int iconRes, String colorHex, View.OnClickListener click) {
+        LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(8), dp(6), dp(8), dp(6));
+        boolean line = (iconRes == R.drawable.ic_auto || iconRes == R.drawable.ic_theme_sun || iconRes == R.drawable.ic_theme_moon || iconRes == R.drawable.ic_user);
+        row.addView(line ? lineTile(iconRes, colorHex, 34, 20) : iconTile(iconRes, colorHex, 34, 22));
+        TextView t = new TextView(this); t.setText(label); t.setTextSize(15); t.setPadding(dp(12), 0, 0, 0); t.setTextColor(text());
+        row.addView(t);
+        row.setOnClickListener(click);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(4);
+        parent.addView(row, lp);
     }
     View space(int h){ View v=new View(this); v.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(h))); return v; }
 
@@ -326,36 +411,22 @@ public class MainActivity extends Activity {
         LinearLayout item = new LinearLayout(this); item.setOrientation(LinearLayout.VERTICAL); item.setGravity(Gravity.CENTER_HORIZONTAL);
         GridLayout.LayoutParams lp = new GridLayout.LayoutParams(); lp.width = 0; lp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f); lp.bottomMargin = dp(18); lp.leftMargin=dp(6); lp.rightMargin=dp(6);
         item.setLayoutParams(lp);
-        LinearLayout.LayoutParams iLp = new LinearLayout.LayoutParams(dp(72), dp(72));
-        if (label.equals("Documentos")) {
-            ImageView img = new ImageView(this); img.setImageResource(R.drawable.folder_estanquillo); img.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            img.setLayoutParams(iLp);
-            item.addView(img);
-        } else if (label.equals("Mochila Offline")) {
-            FrameLayout box = new FrameLayout(this); box.setBackground(round(primary(), 20)); box.setLayoutParams(iLp);
-            ImageView img = new ImageView(this); img.setImageResource(R.drawable.logo_mochila); img.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            FrameLayout.LayoutParams fLp = new FrameLayout.LayoutParams(dp(46), dp(46)); fLp.gravity = Gravity.CENTER; box.addView(img, fLp);
-            item.addView(box);
-        } else {
-            TextView icon = new TextView(this); icon.setText(shortIcon(label)); icon.setTextColor(Color.WHITE); icon.setTextSize(20); icon.setTypeface(Typeface.DEFAULT_BOLD);
-            icon.setGravity(Gravity.CENTER); icon.setBackground(round(primary(), 20)); icon.setPadding(0, dp(20), 0, dp(20));
-            icon.setLayoutParams(iLp);
-            item.addView(icon);
+        int res = R.drawable.nav_inicio; String color = "#a78bfa";
+        switch (target) {
+            case RADIO: res = R.drawable.nav_radio; color = "#fb7185"; break;
+            case TV: res = R.drawable.nav_tv; color = "#60a5fa"; break;
+            case MUSIC: res = R.drawable.nav_musica; color = "#22d3ee"; break;
+            case VIDEO: res = R.drawable.nav_peliculas; color = "#f472b6"; break;
+            case DOCS: res = R.drawable.nav_documentos; color = "#34d399"; break;
+            case OFFLINE: res = R.drawable.nav_offline; color = "#fb923c"; break;
+            case BASKET: res = R.drawable.nav_cesta; color = "#fbbf24"; break;
+            default: break;
         }
+        item.addView(iconTile(res, color, 76, 58));
         TextView t = new TextView(this); t.setText(label); t.setTextColor(text()); t.setTextSize(12); t.setGravity(Gravity.CENTER); t.setPadding(0,dp(8),0,0);
         item.addView(t);
         item.setOnClickListener(v -> { screen = target; render(); });
         grid.addView(item);
-    }
-    String shortIcon(String label){
-        if(label.startsWith("Radio")) return "RAD";
-        if(label.equals("TV")) return "TV";
-        if(label.startsWith("Música")) return "♪";
-        if(label.startsWith("Video")) return "▶";
-        if(label.startsWith("Doc")) return "DOC";
-        if(label.contains("Offline")) return "DIR";
-        if(label.contains("desc")) return "CESTA";
-        return "M";
     }
     // ---------------- RADIO ----------------
     View renderRadio() {
@@ -419,10 +490,11 @@ public class MainActivity extends Activity {
         LinearLayout card = card();
         LinearLayout screenBox = new LinearLayout(this); screenBox.setOrientation(LinearLayout.VERTICAL); screenBox.setGravity(Gravity.CENTER);
         screenBox.setBackgroundColor(Color.BLACK); screenBox.setPadding(dp(16),dp(28),dp(16),dp(28));
-        TextView tvIcon = new TextView(this); tvIcon.setText("TV"); tvIcon.setTextColor(Color.WHITE); tvIcon.setTextSize(28); tvIcon.setTypeface(Typeface.DEFAULT_BOLD); tvIcon.setGravity(Gravity.CENTER);
+        ImageView tvIcon = new ImageView(this); tvIcon.setImageResource(R.drawable.nav_tv); tvIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        LinearLayout.LayoutParams tvLp = new LinearLayout.LayoutParams(dp(68), dp(68)); tvLp.gravity = Gravity.CENTER; tvLp.bottomMargin = dp(8);
         TextView chName = new TextView(this); chName.setText(tvChannels.get(videoIndex < 0 ? 0 : 0).name); chName.setTextColor(Color.WHITE); chName.setTextSize(18); chName.setTypeface(Typeface.DEFAULT_BOLD); chName.setGravity(Gravity.CENTER);
         // keep a selected tv index
-        screenBox.addView(tvIcon); screenBox.addView(chName);
+        screenBox.addView(tvIcon, tvLp); screenBox.addView(chName);
         TextView live = new TextView(this); live.setText("● EN VIVO"); live.setTextColor(C("#F87171")); live.setTypeface(Typeface.DEFAULT_BOLD); live.setGravity(Gravity.CENTER); screenBox.addView(live);
         screenBox.addView(space(10));
         Button open = new Button(this); open.setText("Ver canal"); styleBtn(open);
@@ -459,10 +531,11 @@ public class MainActivity extends Activity {
     View renderMusic() {
         LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); l.setPadding(dp(16),dp(10),dp(16),dp(20));
         LinearLayout card = card();
-        TextView icon = new TextView(this); icon.setText("♪"); icon.setTextSize(44); icon.setTextColor(primary()); icon.setGravity(Gravity.CENTER);
+        FrameLayout mIcon = iconTile(R.drawable.nav_musica, "#22d3ee", 88, 68);
+        LinearLayout.LayoutParams mLp = new LinearLayout.LayoutParams(dp(88), dp(88)); mLp.gravity = Gravity.CENTER;
         TextView label = new TextView(this); label.setText("Reproductor de música"); label.setTextColor(muted()); label.setGravity(Gravity.CENTER);
         TextView name = new TextView(this); name.setText(musicNames[musicIndex]); name.setTextSize(22); name.setTypeface(Typeface.DEFAULT_BOLD); name.setTextColor(text()); name.setGravity(Gravity.CENTER);
-        card.addView(icon); card.addView(label); card.addView(name); card.addView(space(10));
+        card.addView(mIcon, mLp); card.addView(label); card.addView(name); card.addView(space(10));
         LinearLayout controls = new LinearLayout(this); controls.setGravity(Gravity.CENTER); controls.setOrientation(LinearLayout.HORIZONTAL);
         controls.addView(smallBtn("Anterior", v -> playMusic(musicIndex-1)));
         controls.addView(smallBtn(musicPlaying?"Pausar":"Play", v -> toggleMusic()));
@@ -514,7 +587,8 @@ public class MainActivity extends Activity {
         };
         for(String[] b : books){
             LinearLayout row = cardRow(false);
-            TextView icon = new TextView(this); icon.setText("DOC"); icon.setTextColor(primary()); icon.setTypeface(Typeface.DEFAULT_BOLD); icon.setPadding(0,0,dp(12),0);
+            ImageView icon = new ImageView(this); icon.setImageResource(R.drawable.nav_documentos); icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            LinearLayout.LayoutParams dLp = new LinearLayout.LayoutParams(dp(30), dp(30)); dLp.rightMargin = dp(10); icon.setLayoutParams(dLp);
             LinearLayout col = new LinearLayout(this); col.setOrientation(LinearLayout.VERTICAL);
             TextView t = new TextView(this); t.setText(b[0]); t.setTextColor(text()); t.setTypeface(Typeface.DEFAULT_BOLD);
             TextView m = new TextView(this); m.setText(b[1]); m.setTextColor(muted()); m.setTextSize(12);
@@ -593,17 +667,18 @@ public class MainActivity extends Activity {
     // ---------------- BASKET ----------------
     View renderBasket() {
         LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); l.setGravity(Gravity.CENTER); l.setPadding(dp(24),dp(60),dp(24),dp(60));
-        TextView icon = new TextView(this); icon.setText("CESTA"); icon.setTextColor(primary()); icon.setTextSize(28); icon.setTypeface(Typeface.DEFAULT_BOLD); icon.setGravity(Gravity.CENTER);
+        FrameLayout icon = iconTile(R.drawable.nav_cesta, "#fbbf24", 104, 82);
+        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(dp(104), dp(104)); bLp.gravity = Gravity.CENTER;
         TextView h = new TextView(this); h.setText("Mis descargas"); h.setTextColor(text()); h.setTextSize(24); h.setTypeface(Typeface.DEFAULT_BOLD); h.setGravity(Gravity.CENTER);
         TextView m = new TextView(this); m.setText("Tu cesta de descargas aparecerá aquí."); m.setTextColor(muted()); m.setGravity(Gravity.CENTER);
-        l.addView(icon); l.addView(space(12)); l.addView(h); l.addView(space(8)); l.addView(m);
+        l.addView(icon, bLp); l.addView(space(12)); l.addView(h); l.addView(space(8)); l.addView(m);
         return l;
     }
     // ---------------- helpers / ui ----------------
     LinearLayout card(){ LinearLayout c=new LinearLayout(this); c.setOrientation(LinearLayout.VERTICAL); c.setBackground(round(surface(), 18)); c.setPadding(dp(14),dp(14),dp(14),dp(14)); return c; }
     LinearLayout cardRow(boolean active){ LinearLayout r=new LinearLayout(this); r.setOrientation(LinearLayout.HORIZONTAL); r.setGravity(Gravity.CENTER_VERTICAL); r.setBackground(round(active?C(dark?"#3B2D5C":"#EDE9FE"):surface(), 14)); r.setPadding(dp(14),dp(12),dp(14),dp(12)); return r; }
     Button smallBtn(String text, View.OnClickListener click){ Button b=new Button(this); b.setText(text); b.setAllCaps(false); b.setTextSize(12); styleBtn(b); LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT); lp.leftMargin=dp(4); lp.rightMargin=dp(4); b.setLayoutParams(lp); b.setOnClickListener(click); return b; }
-    void styleBtn(Button b){ b.setBackground(round(primary(), 12)); b.setTextColor(Color.WHITE); b.setPadding(dp(12),dp(8),dp(12),dp(8)); }
+    void styleBtn(Button b){ b.setBackground(round(primary(), 12)); b.setTextColor(Color.WHITE); b.setPadding(dp(10),dp(8),dp(10),dp(8)); b.setMinWidth(0); b.setMinimumWidth(0); b.setMinimumHeight(0); }
 
     void showProfile() {
         String mode = (themeMode==ThemeMode.AUTO?"Automático (batería/ahorro)": themeMode==ThemeMode.DARK?"Oscuro":"Claro");
