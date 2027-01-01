@@ -4,6 +4,7 @@
 
 - 🌐 Web: <https://chesterdch.github.io/Mochila/> (GitHub Pages, `main` / raíz)
 - 📦 APK Android: [`Mochila-debug.apk`](./Mochila-debug.apk) (v1.0.6)
+- 🏷️ Release en GitHub: [**Mochila 27.1.0**](https://github.com/ChesterDCh/Mochila/releases/tag/27.1.0) — activo `Mochila-27.1.0.apk` (la versión interna del APK sigue siendo 1.0.6 / `versionCode 7`)
 
 ---
 
