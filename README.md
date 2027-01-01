@@ -4,7 +4,7 @@
 
 - 🌐 Web: <https://chesterdch.github.io/Mochila/> (GitHub Pages, `main` / raíz)
 - 📦 APK Android: [`Mochila-debug.apk`](./Mochila-debug.apk) (v1.0.7, paquete `cu.cubava.mochila`)
-- 🏷️ Release en GitHub: [**Mochila 27.1.0**](https://github.com/ChesterDCh/Mochila/releases/tag/27.1.0) con el activo `Mochila-27.1.0.apk` (v1.0.6, paquete `cu.mochila.app`). El código actual del repositorio es **v1.0.7** (`versionCode 8`, paquete `cu.cubava.mochila`); el release correspondiente a esta versión está pendiente de publicar.
+- 🏷️ Release en GitHub: [**Mochila 27.1.0**](https://github.com/ChesterDCh/Mochila/releases/tag/27.1.0) con el activo `Mochila-27.1.0.apk` actualizado a **v1.0.7** (`versionCode 8`, paquete `cu.cubava.mochila`); la etiqueta `27.1.0` apunta al commit actual.
 
 ---
 
