@@ -209,9 +209,15 @@ public class MainActivity extends Activity {
     }
     void buildLeftDrawer() {
         leftDrawer.removeAllViews();
+        LinearLayout brandRow = new LinearLayout(this); brandRow.setOrientation(LinearLayout.HORIZONTAL); brandRow.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView brandIcon = new ImageView(this); brandIcon.setImageResource(R.mipmap.ic_launcher); brandIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(dp(44), dp(44)); bLp.rightMargin = dp(12); brandIcon.setLayoutParams(bLp);
+        LinearLayout brandCol = new LinearLayout(this); brandCol.setOrientation(LinearLayout.VERTICAL);
         TextView brand = new TextView(this); brand.setText("Mochila"); brand.setTextSize(24); brand.setTypeface(Typeface.DEFAULT_BOLD); brand.setTextColor(primary());
         TextView sub = new TextView(this); sub.setText("…para la familia"); sub.setTextColor(C("#FDE68A")); sub.setTextSize(13);
-        leftDrawer.addView(brand); leftDrawer.addView(sub);
+        brandCol.addView(brand); brandCol.addView(sub);
+        brandRow.addView(brandIcon); brandRow.addView(brandCol);
+        leftDrawer.addView(brandRow);
         leftDrawer.addView(space(16));
         addDrawerItem(leftDrawer, "Inicio", Screen.LAUNCHER);
         addDrawerItem(leftDrawer, "Radio", Screen.RADIO);
@@ -262,8 +268,8 @@ public class MainActivity extends Activity {
         content.removeAllViews();
         LinearLayout s = new LinearLayout(this); s.setOrientation(LinearLayout.VERTICAL); s.setGravity(Gravity.CENTER);
         s.setBackgroundColor(C("#7C3AED")); s.setPadding(dp(24), dp(80), dp(24), dp(80));
-        TextView logo = new TextView(this); logo.setText("M"); logo.setTextSize(56); logo.setTypeface(Typeface.DEFAULT_BOLD); logo.setTextColor(Color.WHITE);
-        logo.setGravity(Gravity.CENTER); logo.setBackground(round(C("#55FFFFFF"), 28)); logo.setPadding(dp(28),dp(18),dp(28),dp(18));
+        ImageView logo = new ImageView(this); logo.setImageResource(R.drawable.logo_mochila); logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logo.setLayoutParams(new LinearLayout.LayoutParams(dp(120), dp(120)));
         TextView name = new TextView(this); name.setText("Mochila"); name.setTextSize(36); name.setTypeface(Typeface.DEFAULT_BOLD); name.setTextColor(Color.WHITE); name.setGravity(Gravity.CENTER);
         TextView tag = new TextView(this); tag.setText("…para la familia"); tag.setTextSize(16); tag.setTextColor(C("#FDE68A")); tag.setGravity(Gravity.CENTER);
         s.addView(logo); s.addView(space(18)); s.addView(name); s.addView(tag);
@@ -294,9 +300,15 @@ public class MainActivity extends Activity {
 
     View renderLauncher() {
         LinearLayout rootL = new LinearLayout(this); rootL.setOrientation(LinearLayout.VERTICAL); rootL.setPadding(dp(18),dp(18),dp(18),dp(24));
+        LinearLayout header = new LinearLayout(this); header.setOrientation(LinearLayout.HORIZONTAL); header.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView appIcon = new ImageView(this); appIcon.setImageResource(R.mipmap.ic_launcher); appIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        LinearLayout.LayoutParams aLp = new LinearLayout.LayoutParams(dp(52), dp(52)); aLp.rightMargin = dp(12); appIcon.setLayoutParams(aLp);
+        LinearLayout titleCol = new LinearLayout(this); titleCol.setOrientation(LinearLayout.VERTICAL);
         TextView name = new TextView(this); name.setText("Mochila"); name.setTextSize(30); name.setTypeface(Typeface.DEFAULT_BOLD); name.setTextColor(text());
         TextView tag = new TextView(this); tag.setText("…para la familia"); tag.setTextColor(primary()); tag.setTextSize(14); tag.setTypeface(Typeface.DEFAULT_BOLD);
-        rootL.addView(name); rootL.addView(tag); rootL.addView(space(22));
+        titleCol.addView(name); titleCol.addView(tag);
+        header.addView(appIcon); header.addView(titleCol);
+        rootL.addView(header); rootL.addView(space(22));
         GridLayout grid = new GridLayout(this); grid.setColumnCount(3);
         addLauncherIcon(grid, "Radio", Screen.RADIO);
         addLauncherIcon(grid, "TV", Screen.TV);
@@ -314,12 +326,24 @@ public class MainActivity extends Activity {
         LinearLayout item = new LinearLayout(this); item.setOrientation(LinearLayout.VERTICAL); item.setGravity(Gravity.CENTER_HORIZONTAL);
         GridLayout.LayoutParams lp = new GridLayout.LayoutParams(); lp.width = 0; lp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f); lp.bottomMargin = dp(18); lp.leftMargin=dp(6); lp.rightMargin=dp(6);
         item.setLayoutParams(lp);
-        TextView icon = new TextView(this); icon.setText(shortIcon(label)); icon.setTextColor(Color.WHITE); icon.setTextSize(20); icon.setTypeface(Typeface.DEFAULT_BOLD);
-        icon.setGravity(Gravity.CENTER); icon.setBackground(round(primary(), 20)); icon.setPadding(0, dp(20), 0, dp(20));
         LinearLayout.LayoutParams iLp = new LinearLayout.LayoutParams(dp(72), dp(72));
-        icon.setLayoutParams(iLp);
+        if (label.equals("Documentos")) {
+            ImageView img = new ImageView(this); img.setImageResource(R.drawable.folder_estanquillo); img.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            img.setLayoutParams(iLp);
+            item.addView(img);
+        } else if (label.equals("Mochila Offline")) {
+            FrameLayout box = new FrameLayout(this); box.setBackground(round(primary(), 20)); box.setLayoutParams(iLp);
+            ImageView img = new ImageView(this); img.setImageResource(R.drawable.logo_mochila); img.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            FrameLayout.LayoutParams fLp = new FrameLayout.LayoutParams(dp(46), dp(46)); fLp.gravity = Gravity.CENTER; box.addView(img, fLp);
+            item.addView(box);
+        } else {
+            TextView icon = new TextView(this); icon.setText(shortIcon(label)); icon.setTextColor(Color.WHITE); icon.setTextSize(20); icon.setTypeface(Typeface.DEFAULT_BOLD);
+            icon.setGravity(Gravity.CENTER); icon.setBackground(round(primary(), 20)); icon.setPadding(0, dp(20), 0, dp(20));
+            icon.setLayoutParams(iLp);
+            item.addView(icon);
+        }
         TextView t = new TextView(this); t.setText(label); t.setTextColor(text()); t.setTextSize(12); t.setGravity(Gravity.CENTER); t.setPadding(0,dp(8),0,0);
-        item.addView(icon); item.addView(t);
+        item.addView(t);
         item.setOnClickListener(v -> { screen = target; render(); });
         grid.addView(item);
     }
@@ -523,7 +547,12 @@ public class MainActivity extends Activity {
             final int idx=i; final FsNode node = items.get(i);
             final boolean isProtected = (fsPath.size()==1 && ROOT_IMMUTABLE.contains(node.name));
             LinearLayout row = cardRow(false);
-            TextView icon = new TextView(this); icon.setText(node.dir?"[DIR]":"[FILE]"); icon.setTextColor(node.dir?C("#FACC15"):primary()); icon.setTypeface(Typeface.DEFAULT_BOLD); icon.setPadding(0,0,dp(10),0);
+            String section = (fsPath.size() > 1) ? fsPath.get(1) : node.name;
+            ImageView icon = new ImageView(this);
+            icon.setImageResource(node.dir ? folderIconRes(section) : R.drawable.ic_file_default);
+            icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            LinearLayout.LayoutParams iLp = new LinearLayout.LayoutParams(dp(32), dp(32)); iLp.rightMargin = dp(10);
+            icon.setLayoutParams(iLp);
             LinearLayout col = new LinearLayout(this); col.setOrientation(LinearLayout.VERTICAL); LinearLayout.LayoutParams cLp=new LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f);
             TextView n = new TextView(this); n.setText(node.name); n.setTextColor(text()); n.setTypeface(Typeface.DEFAULT_BOLD);
             String meta = node.dir ? (node.children.size()+" elementos" + (isProtected?" · raíz":"")) : (node.size==null||node.size.isEmpty()?"archivo":node.size);
@@ -539,6 +568,20 @@ public class MainActivity extends Activity {
             l.addView(row); l.addView(space(8));
         }
         return l;
+    }
+    int folderIconRes(String name) {
+        if (name == null) return R.drawable.folder_default;
+        switch (name) {
+            case "Aplicaciones": return R.drawable.folder_aplicaciones;
+            case "De mi terruño": return R.drawable.folder_terruno;
+            case "Educación para Todos": return R.drawable.folder_educacion;
+            case "Estanquillo": return R.drawable.folder_estanquillo;
+            case "Ludox": return R.drawable.folder_ludox;
+            case "Me Dicen Cuba": return R.drawable.folder_me_dicen_cuba;
+            case "Somos el Mundo": return R.drawable.folder_somos_el_mundo;
+            case "Utilisimo": return R.drawable.folder_utilisimo;
+            default: return R.drawable.folder_default;
+        }
     }
     String joinPath(){ StringBuilder sb=new StringBuilder(); for(int i=0;i<fsPath.size();i++){ if(i>0) sb.append(" / "); sb.append(fsPath.get(i)); } return sb.toString(); }
     ArrayList<FsNode> currentList(){

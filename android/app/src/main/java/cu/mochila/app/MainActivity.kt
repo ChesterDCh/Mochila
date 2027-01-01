@@ -13,6 +13,7 @@ import android.os.PowerManager
 import android.widget.VideoView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -37,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -241,9 +243,7 @@ fun MochilaApp() {
 fun SplashScreen() {
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1A102A), Color(0xFF7C3AED)))), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(110.dp).clip(RoundedCornerShape(28.dp)).background(Color.White.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
-                Text("M", color = Color.White, fontSize = 54.sp, fontWeight = FontWeight.Black)
-            }
+            Image(painter = painterResource(id = R.drawable.logo_mochila), contentDescription = "Mochila", modifier = Modifier.size(110.dp))
             Spacer(Modifier.height(18.dp))
             Text("Mochila", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Black)
             Text("…para la familia", color = Color(0xFFFDE68A), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
@@ -436,6 +436,18 @@ fun DocsScreen() {
     }
 }
 
+fun folderIconRes(name: String): Int = when (name) {
+    "Aplicaciones" -> R.drawable.folder_aplicaciones
+    "De mi terruño" -> R.drawable.folder_terruno
+    "Educación para Todos" -> R.drawable.folder_educacion
+    "Estanquillo" -> R.drawable.folder_estanquillo
+    "Ludox" -> R.drawable.folder_ludox
+    "Me Dicen Cuba" -> R.drawable.folder_me_dicen_cuba
+    "Somos el Mundo" -> R.drawable.folder_somos_el_mundo
+    "Utilisimo" -> R.drawable.folder_utilisimo
+    else -> R.drawable.folder_default
+}
+
 @Composable
 fun OfflineExplorerScreen(tree: MutableList<FsNode>) {
     var path by remember { mutableStateOf(listOf("mochila")) }
@@ -456,7 +468,8 @@ fun OfflineExplorerScreen(tree: MutableList<FsNode>) {
                 val protected = path.size == 1 && ROOT_IMMUTABLE.contains(node.name)
                 Card(modifier = Modifier.fillMaxWidth().clickable { if (node.isDir) path = path + node.name }) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(if (node.isDir) Icons.Filled.Folder else Icons.Filled.InsertDriveFile, null, tint = if (node.isDir) Color(0xFFFACC15) else MaterialTheme.colorScheme.primary)
+                        val section = if (path.size > 1) path[1] else node.name
+                        Image(painter = painterResource(id = if (node.isDir) folderIconRes(section) else R.drawable.ic_file_default), contentDescription = null, modifier = Modifier.size(30.dp))
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) { Text(node.name, fontWeight = FontWeight.SemiBold); Text(if (node.isDir) "${node.children.size} elementos" + if (protected) " · raíz" else "" else node.size, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)) }
                         if (!protected) IconButton(onClick = { items.remove(node) }) { Icon(Icons.Filled.Delete, contentDescription = "Eliminar") }

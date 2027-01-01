@@ -1,4 +1,4 @@
-﻿<resources>
+<resources>
     <color name="bg">#0F0F14</color>
     <color name="bg2">#18181F</color>
     <color name="surface">#23232D</color>
@@ -12,4 +12,5 @@
     <color name="bg_light">#F8F7FC</color>
     <color name="surface_light">#FFFFFF</color>
     <color name="text_light">#1F1F28</color>
+    <color name="ic_launcher_background">#7C3AED</color>
 </resources>
