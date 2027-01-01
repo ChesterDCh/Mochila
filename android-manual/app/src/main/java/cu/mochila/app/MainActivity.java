@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -16,6 +17,9 @@ import android.os.BatteryManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.PowerManager;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -52,7 +56,7 @@ public class MainActivity extends Activity {
         "Aplicaciones","De mi terruño","Educación para Todos","Estanquillo","Ludox","Me Dicen Cuba","Somos el Mundo","Utilisimo"
     ));
 
-    enum Screen { LAUNCHER, RADIO, TV, MUSIC, VIDEO, DOCS, OFFLINE, BASKET }
+    enum Screen { LAUNCHER, RADIO, TV, MUSIC, VIDEO, DOCS, OFFLINE, BASKET, LOGIN }
     enum ThemeMode { AUTO, LIGHT, DARK }
 
     FrameLayout root;
@@ -69,6 +73,8 @@ public class MainActivity extends Activity {
     ThemeMode themeMode = ThemeMode.AUTO;
     boolean dark = true;
     boolean showingSplash = true;
+    String userName = null, userEmail = null;
+    String loginEmail = "", loginPass = "";
     final Set<String> favorites = new HashSet<String>();
     ArrayList<FsNode> offlineTree;
     ArrayList<String> fsPath = new ArrayList<String>();
@@ -86,10 +92,13 @@ public class MainActivity extends Activity {
     final String[] videoNames = new String[]{"Big Buck Bunny","Callejones T1E01"};
 
     BroadcastReceiver powerReceiver;
-    float downX, downY; boolean tracking=false;
+    float downX, downY; boolean tracking=false, swallowing=false;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        SharedPreferences sp = getSharedPreferences("mochila", MODE_PRIVATE);
+        userName = sp.getString("user_name", null);
+        userEmail = sp.getString("user_email", null);
         offlineTree = defaultOfflineTree();
         fsPath.add("mochila");
         buildUi();
@@ -106,7 +115,13 @@ public class MainActivity extends Activity {
     }
 
     void registerPowerReceiver() {
-        powerReceiver = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { if (themeMode==ThemeMode.AUTO) { applyTheme(); render(); } } };
+        powerReceiver = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) {
+            if (themeMode==ThemeMode.AUTO) {
+                boolean before = dark;
+                applyTheme();
+                if (before != dark) { buildRightDrawer(); render(); }
+            }
+        } };
         IntentFilter f = new IntentFilter();
         f.addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
         f.addAction(Intent.ACTION_BATTERY_CHANGED);
@@ -166,7 +181,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f); tLp.leftMargin=dp(8);
         themeBtn = iconBtn(R.drawable.ic_theme_sun); themeBtn.setOnClickListener(v -> toggleTheme());
         ImageButton panelBtn = iconBtn(R.drawable.ic_panel); panelBtn.setContentDescription("Panel de control"); panelBtn.setOnClickListener(v -> openRight());
-        ImageButton profileBtn = iconBtn(R.drawable.ic_user); profileBtn.setContentDescription("Perfil"); profileBtn.setOnClickListener(v -> showProfile());
+        ImageButton profileBtn = iconBtn(R.drawable.ic_user); profileBtn.setContentDescription("Perfil"); profileBtn.setOnClickListener(v -> openAccount());
         top.addView(menuBtn); top.addView(titleView, tLp); top.addView(themeBtn); top.addView(panelBtn); top.addView(profileBtn);
         mainCol.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         divider = new View(this); divider.setBackgroundColor(C("#33333D")); mainCol.addView(divider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
@@ -195,9 +210,6 @@ public class MainActivity extends Activity {
 
         buildLeftDrawer();
         buildRightDrawer();
-
-        // gesture detection on root
-        root.setOnTouchListener((v, ev) -> handleTouch(ev));
     }
 
     ImageButton iconBtn(int res){
@@ -239,6 +251,16 @@ public class MainActivity extends Activity {
         return box;
     }
 
+    // Los gestos se observan en dispatchTouchEvent para recibir el toque aunque el ScrollView o un boton lo consuman.
+    @Override public boolean dispatchTouchEvent(MotionEvent ev) {
+        int action = ev.getActionMasked();
+        if (swallowing) {
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) swallowing = false;
+            return true;
+        }
+        if (handleTouch(ev)) return true;
+        return super.dispatchTouchEvent(ev);
+    }
     boolean handleTouch(MotionEvent ev) {
         if (showingSplash) return false;
         switch (ev.getActionMasked()) {
@@ -246,17 +268,28 @@ public class MainActivity extends Activity {
                 downX = ev.getX(); downY = ev.getY(); tracking = true; return false;
             case MotionEvent.ACTION_MOVE:
                 if (!tracking) return false;
-                float dx = ev.getX() - downX; float dy = Math.abs(ev.getY() - downY);
-                if (Math.abs(dx) > dp(60) && Math.abs(dx) > dy) {
-                    if (dx > 0 && leftDrawer.getVisibility()!=View.VISIBLE && rightDrawer.getVisibility()!=View.VISIBLE) { openLeft(); tracking=false; return true; }
-                    if (dx < 0 && rightDrawer.getVisibility()!=View.VISIBLE && leftDrawer.getVisibility()!=View.VISIBLE) { openRight(); tracking=false; return true; }
+                float dx = ev.getX() - downX; float dy = ev.getY() - downY;
+                if (Math.abs(dx) > dp(56) && Math.abs(dx) > Math.abs(dy) * 1.4f) {
+                    tracking = false; swallowing = true;
+                    // cancela la pulsacion en curso en los hijos (botones, filas)
+                    MotionEvent cancel = MotionEvent.obtain(ev); cancel.setAction(MotionEvent.ACTION_CANCEL);
+                    super.dispatchTouchEvent(cancel); cancel.recycle();
+                    boolean anyOpen = leftDrawer.getVisibility()==View.VISIBLE || rightDrawer.getVisibility()==View.VISIBLE;
+                    if (anyOpen) { closeDrawers(); return true; }
+                    if (dx > 0) openLeft(); else openRight();
+                    return true;
                 }
                 return false;
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
-                tracking=false; return false;
+                tracking = false; return false;
         }
         return false;
+    }
+    @Override public void onBackPressed() {
+        if (leftDrawer.getVisibility()==View.VISIBLE || rightDrawer.getVisibility()==View.VISIBLE) { closeDrawers(); return; }
+        if (screen == Screen.LOGIN) { screen = Screen.LAUNCHER; render(); return; }
+        super.onBackPressed();
     }
     void buildLeftDrawer() {
         leftDrawer.removeAllViews();
@@ -281,7 +314,7 @@ public class MainActivity extends Activity {
         addDrawerItem(leftDrawer, "Mis descargas", Screen.BASKET, R.drawable.nav_cesta, "#fbbf24");
         leftDrawer.addView(space(10));
         addDrawerHeading(leftDrawer, "CUENTA");
-        addDrawerItem(leftDrawer, "Mi cuenta / Perfil", null, R.drawable.nav_user, "#60a5fa");
+        addDrawerItem(leftDrawer, userEmail == null ? "Iniciar sesión" : "Mi cuenta / Perfil", null, R.drawable.nav_user, "#60a5fa");
     }
     void addDrawerHeading(LinearLayout drawer, String text) {
         TextView h = new TextView(this); h.setText(text); h.setTextSize(11); h.setTypeface(Typeface.DEFAULT_BOLD);
@@ -303,7 +336,7 @@ public class MainActivity extends Activity {
         if (active) t.setTypeface(Typeface.DEFAULT_BOLD);
         row.addView(t);
         row.setOnClickListener(v -> {
-            if (target == null) { closeDrawers(); showProfile(); }
+            if (target == null) { closeDrawers(); openAccount(); }
             else { screen = target; closeDrawers(); render(); }
         });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -314,7 +347,19 @@ public class MainActivity extends Activity {
         rightDrawer.removeAllViews();
         TextView h = new TextView(this); h.setText("Panel de control"); h.setTextSize(20); h.setTypeface(Typeface.DEFAULT_BOLD); h.setTextColor(text());
         rightDrawer.addView(h); rightDrawer.addView(space(10));
-        addActionItem(rightDrawer, "Mi cuenta / Perfil", R.drawable.nav_user, "#60a5fa", v -> { closeDrawers(); showProfile(); });
+        if (userEmail != null) {
+            LinearLayout userRow = new LinearLayout(this); userRow.setOrientation(LinearLayout.HORIZONTAL); userRow.setGravity(Gravity.CENTER_VERTICAL);
+            userRow.setPadding(dp(8), dp(4), dp(8), dp(8));
+            userRow.addView(iconTile(R.drawable.nav_user, "#60a5fa", 40, 27));
+            LinearLayout userCol = new LinearLayout(this); userCol.setOrientation(LinearLayout.VERTICAL); userCol.setPadding(dp(12), 0, 0, 0);
+            TextView un = new TextView(this); un.setText(userName); un.setTextColor(text()); un.setTextSize(15); un.setTypeface(Typeface.DEFAULT_BOLD);
+            TextView ue = new TextView(this); ue.setText(userEmail); ue.setTextColor(muted()); ue.setTextSize(12);
+            userCol.addView(un); userCol.addView(ue);
+            userRow.addView(userCol);
+            rightDrawer.addView(userRow);
+            rightDrawer.addView(space(6));
+        }
+        addActionItem(rightDrawer, userEmail == null ? "Iniciar sesión" : "Mi cuenta / Perfil", R.drawable.nav_user, "#60a5fa", v -> { closeDrawers(); openAccount(); });
         addActionItem(rightDrawer, "Mis descargas", R.drawable.nav_cesta, "#fbbf24", v -> { screen=Screen.BASKET; closeDrawers(); render(); });
         rightDrawer.addView(space(10));
         TextView ap = new TextView(this); ap.setText("Apariencia"); ap.setTypeface(Typeface.DEFAULT_BOLD); ap.setTextColor(text()); ap.setTextSize(15);
@@ -322,6 +367,10 @@ public class MainActivity extends Activity {
         addActionItem(rightDrawer, "Automático (batería/ahorro)" + (themeMode==ThemeMode.AUTO?"  ✓":""), R.drawable.ic_auto, "#a78bfa", v -> { themeMode=ThemeMode.AUTO; applyTheme(); buildRightDrawer(); render(); });
         addActionItem(rightDrawer, "Claro" + (themeMode==ThemeMode.LIGHT?"  ✓":""), R.drawable.ic_theme_sun, "#fbbf24", v -> { themeMode=ThemeMode.LIGHT; applyTheme(); buildRightDrawer(); render(); });
         addActionItem(rightDrawer, "Oscuro" + (themeMode==ThemeMode.DARK?"  ✓":""), R.drawable.ic_theme_moon, "#60a5fa", v -> { themeMode=ThemeMode.DARK; applyTheme(); buildRightDrawer(); render(); });
+        if (userEmail != null) {
+            rightDrawer.addView(space(6));
+            addActionItem(rightDrawer, "Cerrar sesión", R.drawable.ic_logout, "#fb7185", v -> { closeDrawers(); logout(); });
+        }
         rightDrawer.addView(space(10));
         TextView hint = new TextView(this); hint.setTextSize(12); hint.setTextColor(muted());
         String msg;
@@ -333,7 +382,7 @@ public class MainActivity extends Activity {
     void addActionItem(LinearLayout parent, String label, int iconRes, String colorHex, View.OnClickListener click) {
         LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(8), dp(6), dp(8), dp(6));
-        boolean line = (iconRes == R.drawable.ic_auto || iconRes == R.drawable.ic_theme_sun || iconRes == R.drawable.ic_theme_moon || iconRes == R.drawable.ic_user);
+        boolean line = (iconRes == R.drawable.ic_auto || iconRes == R.drawable.ic_theme_sun || iconRes == R.drawable.ic_theme_moon || iconRes == R.drawable.ic_user || iconRes == R.drawable.ic_logout);
         row.addView(line ? lineTile(iconRes, colorHex, 34, 20) : iconTile(iconRes, colorHex, 34, 22));
         TextView t = new TextView(this); t.setText(label); t.setTextSize(15); t.setPadding(dp(12), 0, 0, 0); t.setTextColor(text());
         row.addView(t);
@@ -374,13 +423,15 @@ public class MainActivity extends Activity {
             case DOCS: v = renderDocs(); break;
             case OFFLINE: v = renderOffline(); break;
             case BASKET: v = renderBasket(); break;
+            case LOGIN: v = renderLogin(); break;
             case LAUNCHER:
             default: v = renderLauncher(); break;
         }
-        content.addView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        int h = (screen == Screen.LAUNCHER) ? ViewGroup.LayoutParams.MATCH_PARENT : ViewGroup.LayoutParams.WRAP_CONTENT;
+        content.addView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h));
     }
     String titleFor(Screen s){
-        switch(s){ case RADIO: return "Radio"; case TV: return "Televisión"; case MUSIC: return "Música"; case VIDEO: return "Películas y Series"; case DOCS: return "Documentos"; case OFFLINE: return "Mochila Offline"; case BASKET: return "Mis descargas"; default: return "Inicio"; }
+        switch(s){ case RADIO: return "Radio"; case TV: return "Televisión"; case MUSIC: return "Música"; case VIDEO: return "Películas y Series"; case DOCS: return "Documentos"; case OFFLINE: return "Mochila Offline"; case BASKET: return "Mis descargas"; case LOGIN: return "Iniciar sesión"; default: return "Inicio"; }
     }
 
     View renderLauncher() {
@@ -405,6 +456,11 @@ public class MainActivity extends Activity {
         rootL.addView(grid);
         TextView hint = new TextView(this); hint.setText("\nDesliza → para menú  |  ← para panel de control"); hint.setTextColor(muted()); hint.setTextSize(12); hint.setGravity(Gravity.CENTER);
         rootL.addView(hint);
+        rootL.addView(new View(this), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        TextView footer = new TextView(this); footer.setText("Desarrollado por Yesterman Duboys para JovenClub.");
+        footer.setTextColor(muted()); footer.setTextSize(12); footer.setGravity(Gravity.CENTER);
+        footer.setPadding(0, dp(14), 0, dp(6));
+        rootL.addView(footer);
         return rootL;
     }
     void addLauncherIcon(GridLayout grid, String label, final Screen target) {
@@ -664,6 +720,126 @@ public class MainActivity extends Activity {
         return list;
     }
 
+    // ---------------- LOGIN (estilo web /login) ----------------
+    EditText loginInput(String hint) {
+        EditText e = new EditText(this);
+        e.setHint(hint); e.setHintTextColor(muted()); e.setTextColor(text()); e.setTextSize(15); e.setSingleLine(true);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(C(dark ? "#23232D" : "#F8F7FC"));
+        bg.setCornerRadius(dp(10));
+        bg.setStroke(Math.max(1, dp(1)), C(dark ? "#3A3A48" : "#D1D5DB"));
+        e.setBackground(bg);
+        e.setPadding(dp(14), dp(12), dp(14), dp(12));
+        return e;
+    }
+    void addDemoAccount(LinearLayout parent, final String email, final String name, final EditText emailField, final EditText passField) {
+        LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(5), 0, dp(5));
+        TextView dot = new TextView(this); dot.setText("•  "); dot.setTextColor(muted()); dot.setTextSize(12);
+        TextView t = new TextView(this); t.setText(email + " — " + name); t.setTextColor(muted()); t.setTextSize(12);
+        row.addView(dot); row.addView(t);
+        row.setOnClickListener(v -> {
+            loginEmail = email; loginPass = "demo1234";
+            emailField.setText(email); passField.setText("demo1234");
+        });
+        parent.addView(row);
+    }
+    String displayNameFromEmail(String email) {
+        String local = email.contains("@") ? email.substring(0, email.indexOf('@')) : email;
+        local = local.replace('.', ' ').replace('_', ' ').replace('-', ' ').trim();
+        StringBuilder sb = new StringBuilder();
+        for (String part : local.split("\\s+")) {
+            if (part.isEmpty()) continue;
+            if (sb.length() > 0) sb.append(' ');
+            sb.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
+        }
+        return sb.length() == 0 ? "Usuario" : sb.toString();
+    }
+    View renderLogin() {
+        LinearLayout page = new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(14), dp(22), dp(14), dp(24));
+        LinearLayout cardL = new LinearLayout(this); cardL.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable cardBg = new GradientDrawable();
+        cardBg.setColor(C(dark ? "#1A1A24" : "#FFFFFF")); cardBg.setCornerRadius(dp(20));
+        cardBg.setStroke(Math.max(1, dp(1)), C(dark ? "#2E2E3A" : "#E5E7EB"));
+        cardL.setBackground(cardBg); cardL.setPadding(dp(22), dp(26), dp(22), dp(24));
+
+        TextView title = new TextView(this); title.setText("Inicia sesión"); title.setTextSize(26); title.setTypeface(Typeface.DEFAULT_BOLD); title.setTextColor(text());
+        TextView subtitle = new TextView(this); subtitle.setText("Entra para guardar favoritos, historial y playlists."); subtitle.setTextColor(muted()); subtitle.setTextSize(14);
+        cardL.addView(title); cardL.addView(space(6)); cardL.addView(subtitle); cardL.addView(space(22));
+
+        TextView emailLabel = new TextView(this); emailLabel.setText("Correo electrónico"); emailLabel.setTextColor(muted()); emailLabel.setTextSize(13); emailLabel.setTypeface(Typeface.DEFAULT_BOLD);
+        final EditText emailField = loginInput("tucorreo@ejemplo.cu");
+        emailField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        if (!loginEmail.isEmpty()) emailField.setText(loginEmail);
+        emailField.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            public void onTextChanged(CharSequence s, int a, int b, int c) { loginEmail = s.toString(); }
+            public void afterTextChanged(Editable s) {}
+        });
+        cardL.addView(emailLabel); cardL.addView(space(6)); cardL.addView(emailField); cardL.addView(space(16));
+
+        TextView passLabel = new TextView(this); passLabel.setText("Contraseña"); passLabel.setTextColor(muted()); passLabel.setTextSize(13); passLabel.setTypeface(Typeface.DEFAULT_BOLD);
+        final EditText passField = loginInput("••••••••");
+        passField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        if (!loginPass.isEmpty()) passField.setText(loginPass);
+        passField.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            public void onTextChanged(CharSequence s, int a, int b, int c) { loginPass = s.toString(); }
+            public void afterTextChanged(Editable s) {}
+        });
+        cardL.addView(passLabel); cardL.addView(space(6)); cardL.addView(passField); cardL.addView(space(6));
+
+        TextView forgot = new TextView(this); forgot.setText("¿Olvidaste tu contraseña?"); forgot.setTextSize(13);
+        forgot.setTextColor(C(dark ? "#A78BFA" : "#7C3AED")); forgot.setPadding(0, dp(6), 0, dp(8));
+        forgot.setOnClickListener(v -> openUrl("https://chesterdch.github.io/Mochila/#/recuperar-contrasena"));
+        cardL.addView(forgot);
+
+        final TextView error = new TextView(this); error.setTextColor(C("#EF4444")); error.setTextSize(13); error.setVisibility(View.GONE); error.setPadding(0, dp(2), 0, dp(4));
+        cardL.addView(error);
+
+        TextView submit = new TextView(this); submit.setText("Entrar"); submit.setTextColor(Color.WHITE); submit.setTextSize(16); submit.setTypeface(Typeface.DEFAULT_BOLD); submit.setGravity(Gravity.CENTER);
+        GradientDrawable grad = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{C("#6D28D9"), C("#9333EA"), C("#EC4899")});
+        grad.setCornerRadius(dp(14));
+        submit.setBackground(grad); submit.setPadding(0, dp(15), 0, dp(15));
+        submit.setOnClickListener(v -> {
+            String em = emailField.getText().toString().trim();
+            String pw = passField.getText().toString();
+            if (em.isEmpty() || pw.isEmpty()) { error.setText("Escribe tu correo y contraseña."); error.setVisibility(View.VISIBLE); return; }
+            String lower = em.toLowerCase();
+            String name;
+            if (lower.equals("studios@mochila.app")) name = "Mochila Studios";
+            else if (lower.equals("jordan@mochila.app")) name = "Jordan Vega";
+            else name = displayNameFromEmail(em);
+            userName = name; userEmail = em;
+            getSharedPreferences("mochila", MODE_PRIVATE).edit().putString("user_name", name).putString("user_email", em).apply();
+            Toast.makeText(this, "Sesión iniciada como " + name, Toast.LENGTH_SHORT).show();
+            loginEmail = ""; loginPass = "";
+            screen = Screen.LAUNCHER;
+            buildLeftDrawer(); buildRightDrawer(); render();
+        });
+        cardL.addView(submit); cardL.addView(space(16));
+
+        LinearLayout switchRow = new LinearLayout(this); switchRow.setOrientation(LinearLayout.HORIZONTAL); switchRow.setGravity(Gravity.CENTER);
+        TextView noAcc = new TextView(this); noAcc.setText("¿No tienes cuenta? "); noAcc.setTextColor(muted()); noAcc.setTextSize(14);
+        TextView reg = new TextView(this); reg.setText("Regístrate"); reg.setTextColor(C(dark ? "#A78BFA" : "#7C3AED")); reg.setTextSize(14); reg.setTypeface(Typeface.DEFAULT_BOLD);
+        reg.setOnClickListener(v -> openUrl("https://chesterdch.github.io/Mochila/#/registro"));
+        switchRow.addView(noAcc); switchRow.addView(reg);
+        cardL.addView(switchRow); cardL.addView(space(18));
+
+        View line = new View(this); line.setBackgroundColor(C(dark ? "#2E2E3A" : "#E5E7EB"));
+        cardL.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+        cardL.addView(space(14));
+
+        TextView demoTitle = new TextView(this); demoTitle.setText("Cuentas demo (modo mock, cualquier contraseña):"); demoTitle.setTextColor(muted()); demoTitle.setTextSize(12);
+        cardL.addView(demoTitle); cardL.addView(space(2));
+        addDemoAccount(cardL, "studios@mochila.app", "Mochila Studios", emailField, passField);
+        addDemoAccount(cardL, "jordan@mochila.app", "Jordan Vega", emailField, passField);
+
+        page.addView(cardL);
+        return page;
+    }
+
     // ---------------- BASKET ----------------
     View renderBasket() {
         LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); l.setGravity(Gravity.CENTER); l.setPadding(dp(24),dp(60),dp(24),dp(60));
@@ -680,12 +856,28 @@ public class MainActivity extends Activity {
     Button smallBtn(String text, View.OnClickListener click){ Button b=new Button(this); b.setText(text); b.setAllCaps(false); b.setTextSize(12); styleBtn(b); LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT); lp.leftMargin=dp(4); lp.rightMargin=dp(4); b.setLayoutParams(lp); b.setOnClickListener(click); return b; }
     void styleBtn(Button b){ b.setBackground(round(primary(), 12)); b.setTextColor(Color.WHITE); b.setPadding(dp(10),dp(8),dp(10),dp(8)); b.setMinWidth(0); b.setMinimumWidth(0); b.setMinimumHeight(0); }
 
+    void openAccount() {
+        if (userEmail == null) {
+            closeDrawers();
+            screen = Screen.LOGIN;
+            render();
+        } else {
+            showProfile();
+        }
+    }
+    void logout() {
+        userName = null; userEmail = null; loginEmail = ""; loginPass = "";
+        getSharedPreferences("mochila", MODE_PRIVATE).edit().remove("user_name").remove("user_email").apply();
+        Toast.makeText(this, "Sesión cerrada", Toast.LENGTH_SHORT).show();
+        buildLeftDrawer(); buildRightDrawer(); render();
+    }
     void showProfile() {
+        if (userEmail == null) { openAccount(); return; }
         String mode = (themeMode==ThemeMode.AUTO?"Automático (batería/ahorro)": themeMode==ThemeMode.DARK?"Oscuro":"Claro");
         String hint = (themeMode!=ThemeMode.AUTO) ? "Modo fijo: "+mode+"." : (isAutoDark()?"Automático activo: oscuro (ahorro/batería baja).":"Automático activo: claro (batería suficiente).");
         new AlertDialog.Builder(this)
-            .setTitle("Perfil")
-            .setMessage("Jordan Vega\nGestor de Mochila\n\nTema: "+mode+"\n"+hint)
+            .setTitle("Mi cuenta")
+            .setMessage(userName + "\n" + userEmail + "\n\nTema: "+mode+"\n"+hint)
             .setPositiveButton("Cambiar tema", (d,w) -> {
                 String[] opts = new String[]{"Automático (batería/ahorro)","Claro","Oscuro"};
                 int checked = themeMode==ThemeMode.AUTO?0: themeMode==ThemeMode.LIGHT?1:2;
@@ -694,6 +886,7 @@ public class MainActivity extends Activity {
                     applyTheme(); buildRightDrawer(); render(); dd.dismiss();
                 }).setNegativeButton("Cerrar", null).show();
             })
+            .setNeutralButton("Cerrar sesión", (d,w) -> logout())
             .setNegativeButton("Cerrar", null)
             .show();
     }

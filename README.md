@@ -3,7 +3,7 @@
 **Mochila** — *…para la familia*. Nuevo lavado de cara de Mochila: sitio web (Vue 3 + Vite), panel de administración, radio y TV en línea, y una app **Android nativa** (Java + framework, sin WebView) con reproductores nativos y explorador de **Mochila Offline**.
 
 - 🌐 Web: <https://chesterdch.github.io/Mochila/> (GitHub Pages, `main` / raíz)
-- 📦 APK Android: [`Mochila-debug.apk`](./Mochila-debug.apk) (v1.0.2)
+- 📦 APK Android: [`Mochila-debug.apk`](./Mochila-debug.apk) (v1.0.4)
 
 ---
 
@@ -34,7 +34,7 @@ Otras secciones de la web: **Inicio** (feed de publicaciones), **Radio** (Radio 
 
 ## App Android nativa
 
-App nativa en Java + framework de Android (sin WebView, sin Compose ni Gradle), en [`android-manual/`](./android-manual). Se compila con el toolchain local (`aapt2`, `javac`, `d8`, `apksigner`) y el APK resultante es [`Mochila-debug.apk`](./Mochila-debug.apk). Versión actual: **1.0.2**.
+App nativa en Java + framework de Android (sin WebView, sin Compose ni Gradle), en [`android-manual/`](./android-manual). Se compila con el toolchain local (`aapt2`, `javac`, `d8`, `apksigner`) y el APK resultante es [`Mochila-debug.apk`](./Mochila-debug.apk). Versión actual: **1.0.4**.
 
 ### Iconos
 
@@ -56,16 +56,21 @@ App nativa en Java + framework de Android (sin WebView, sin Compose ni Gradle), 
 |------------------------|--------------|
 | ![Offline app](screenshots/android-offline.png) | ![Radio app](screenshots/android-radio.png) |
 
+| Inicio de sesión nativo |
+|-------------------------|
+| ![Inicio de sesión](screenshots/android-login.png) |
+
 ### Funciones nativas
 
-- Pantalla de inicio tipo launcher con accesos a Radio, TV, Música, Video, Documentos, Mochila Offline y Mis descargas.
+- Pantalla de inicio tipo launcher con accesos a Radio, TV, Música, Video, Documentos, Mochila Offline y Mis descargas, con el pie **«Desarrollado por Yesterman Duboys para JovenClub.»** al fondo.
+- **Inicio de sesión nativo** (sin WebView): el botón de perfil abre la pantalla «Inicia sesión» con correo, contraseña, recuperación de contraseña y registro (enlaces a la web), botón «Entrar» y cuentas demo (`studios@mochila.app` — Mochila Studios y `jordan@mochila.app` — Jordan Vega; modo mock, cualquier contraseña). La sesión se guarda en el dispositivo y se puede cerrar desde «Mi cuenta» o el panel de control.
 - Reproductores nativos: `MediaPlayer` para radio/música y `VideoView` para video.
 - **Mochila Offline** nativo con el árbol de 8 carpetas raíz (inmutables), navegación con migas de pan y eliminación de contenido descargado.
-- Menú lateral con secciones **Explorar** y **Cuenta**, con el elemento activo resaltado.
-- Panel de control con accesos a Perfil, Mis descargas y Apariencia (Automático por batería/ahorro, Claro y Oscuro, con iconos de batería, sol y luna).
+- Menú lateral con secciones **Explorar** y **Cuenta**, con el elemento activo resaltado; el acceso a la cuenta cambia entre «Iniciar sesión» y «Mi cuenta / Perfil» según haya sesión.
+- Panel de control con cabecera del usuario identificado (nombre y correo), Perfil, Mis descargas, Apariencia (Automático por batería/ahorro, Claro y Oscuro, con iconos de batería, sol y luna) y «Cerrar sesión».
 - Botón de tema **luna/sol** en la barra superior, como en la web.
-- Gestos: menú lateral (izquierda → derecha) y panel de control (derecha → izquierda).
-- Tema automático (claro/oscuro) según la batería y el ahorro de energía.
+- Gestos: deslizar de **izquierda a derecha** abre el menú lateral y de **derecha a izquierda** el panel de control; deslizar de nuevo en el mismo sentido o tocar fuera los cierra. El botón Atrás también cierra los paneles o vuelve del login al inicio.
+- Tema automático (claro/oscuro) según la batería y el ahorro de energía; solo se redibuja la pantalla cuando el tema cambia realmente.
 - TV: abre el canal en vivo de Teveo.
 
 ### Instalar la APK por ADB
